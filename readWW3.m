@@ -17,9 +17,10 @@ close all
 clear all
 
 %% settings
-c_data_in = ['/Users/tl7869/Downloads/WW3_2022_23/',...
-    'GLOBAL05_2023_T702_NOREF/FIELD_NC/GLOB-30M/']; % net cdf directory
-c_data_out = '/Users/tl7869/Desktop/WW3_OUT/'; % mat directory
+c_data_in = ['/Users/tl7869/Downloads/WW3_2021_23/',...
+    'GLOBAL05_2021_T700_REF102040/']; % net cdf directory
+   % 'GLOBAL05_2021_T700_REF102040/FIELD_NC/GLOB-30M/']; % net cdf directory
+c_data_out = ['/Users/tl7869/Desktop/WW3_OUT_REF102040/']; % mat directory
 depth = 1500; % in m; make NaN to use bathymetry
 c_bathy = '';
 minlat = 34.8; % in degrees, leave as NaN to use global
@@ -277,11 +278,11 @@ for i = 1:length(files)
             fnametmp = [c_data_out,'SW_',num2str(minlat),'_',num2str(minlon),...
             'NE_',num2str(maxlat),'_',num2str(maxlon),...
             datestr(t(1),'yyyymmdd'),'_',...
-            datestr(t(end),'yyyymmdd')];
+            datestr(t(end),'yyyymmdd'),'.mat'];
     else % global case
         fnametmp = [c_data_out,'GLOBAL_',...
             datestr(t(1),'yyyymmdd'),'_',...
-            datestr(t(end),'yyyymmdd')];
+            datestr(t(end),'yyyymmdd'),'.mat'];
     end
     save(fnametmp,'D','lon','lat','f','t','-mat','-v7.3')
 
