@@ -17,16 +17,23 @@ close all
 clear all
 
 %% settings
-c_data_in = ['/Users/tl7869/Downloads/WW3_2021_23/',...
-    'GLOBAL05_2021_T700_REF102040/']; % net cdf directory
-   % 'GLOBAL05_2021_T700_REF102040/FIELD_NC/GLOB-30M/']; % net cdf directory
+% c_data_in = ['/Users/tl7869/Downloads/WW3_2021_23/',... 
+%     'GLOBAL05_2021_T700_REF102040/']; % ww3 net cdf directory
+c_data_in = ['/Users/tl7869/Downloads/WW3_2021_23/',... 
+    'GLOBAL05_2023_T702_REF102040/FIELD_NC/GLOB-30M/']; % ww3 net cdf directory
 c_data_out = ['/Users/tl7869/Desktop/WW3_OUT_REF102040/']; % mat directory
+corrbath = true; % correct bathymetry
 depth = 1500; % in m; make NaN to use bathymetry
-c_bathy = '';
+c_bathy = '/Users/tl7869/Research/GEBCO_Bathymetry/gebco_2020_ncdf_MED/gebco_2020_n48.374_s27.5525_w-10.886_e28.7084.nc';
+    % this is a ncdf file from gebco
 minlat = 34.8; % in degrees, leave as NaN to use global
 minlon = -5.3;
 maxlat = 44.9;
 maxlon = 12.5;
+flatearth = false; % need this for properly characterizing energy on earth, 
+                    % not for small patch or non SPECFEM things or plotting
+outputtype = 'presspsd'; % 'forcepsd' 'presspsd' or 'press'
+dbout = true; % set true to output the data in decibels
 % plotting settings
 makeanim = true; 
 animfreq = [0.1,0.2,0.3,0.5,1];
@@ -155,6 +162,22 @@ x4=c4(:,1); y4=c4(:,2);
 xc4=[x4(1):0.01:x4(end)]';
 yc4 = interp1(x4,y4,xc4,'linear');
 
+%% read bathymetry if we're doing that
+if corrbath
+    if isnan(depth)
+        disp('Info for bathy file is:')
+        ncdisp(c_bathy)
+        % get varnames and add to Ctmp struct
+        Btmp = ncinfo(c_bathy);
+        % get data
+        blat = ncread(c_bathy,Btmp.Variables(1).Name);
+        blon = ncread(c_bathy,Btmp.Variables(2).Name); 
+        bathy0 = ncread(c_bathy,Btmp.Variables(3).Name);
+        % mesh
+        [Mblat,Mblon] = meshgrid(blat,blon);
+    end
+end
+
 %% read directory
 files = dir(c_data_in);
 % get only p2l files
@@ -196,56 +219,104 @@ for i = 1:length(files)
         lat = lat(latidx);
     end
     
-    %% perform scaling
+    %% perform scaling and conversion to pressure
+    % take care of units
     if strcmpi('log10(Pa2 m2 s+1E-12)',unitstr)
-        D=exp(log(10).*D.*scalefact)-(1E-12-1E-16);
-        disp('Unit is log10(Pa2 m2 s+1E-12)');
+        % D=exp(log(10).*D.*scalefact)-(1E-12-1E-16); % from lucia (this
+        % doesn't work since it uses the scale and makes everything close
+        % to zero then exponentiates to make everything close to 1) with
+        % variation <1% i.e., tiny when measured in db
+        % 
+        % this is what ivy does in https://github.com/sirpipat/MERMAID_buffer/blob/master/p2l2psd.m
+        D = 10 .^ D; % remove log
+        D = D * 1e12; % multiply 1E12 to remove +1E-12 in the unit
+        D = D * scalefact^2; % multiply (4E-4)^2 to remove a scale factor associated with the pressure
+        disp('Original unit is log10(Pa2 m2 s+1E-12), converted to Pa2 m2 s');
     else
         disp('Units do not match! Check ''unitstr''');
         keyboard
     end
-    
+    % get frequencies / steps
+    f = 2*f; % convert to seismic freq
+    xfr = exp(log(f(end)/f(1)) / (length(f)-1));  % determines the xfr geometric progression factor
+    df = f*0.5*(xfr-1/xfr); % frequency intervals in wave model times 2 (1/s)
+    % surface computation of a single element (dS)
+    delta_phi=0.5; % ocean wave model discretization en degre
+    delta_lamb=0.5; % ocean wave model discretization en degre
+    % convert
+    R_E=6371000.; 
+    pressure = nan(size(D));
+    for ii=1:length(lat)
+        for jj=1:length(lon)
+            if flatearth
+                surftmp=(R_E^2)*delta_phi.*(pi/180).*delta_lamb.*(pi/180); % this is in m2
+            else
+                surftmp=(R_E^2)*sin(pi/180*(90-lat(ii)))*delta_phi.*(pi/180).*delta_lamb.*(pi/180);
+            end
+            for iff = 1:length(f)
+                switch outputtype
+                    case 'forcepsd'
+                        D(jj,ii,iff,:)=(2*pi).^2*(2.*D(jj,ii,iff,:).*surftmp); % units of N2 s (N2 Hz-1) 
+                        disp('Writing out units of N2 Hz-1 for force PSD');
+                    case 'presspsd'
+                        D(jj,ii,iff,:)=(2*pi).^2*(2.*D(jj,ii,iff,:)./surftmp); % units of Pa2 s (Pa2 Hz-1) 
+                        disp('Writing out units of Pa2 Hz-1 for pressure PSD');
+                    case 'pressure'
+                        D(jj,ii,iff,:)=2*pi*sqrt(2*D(jj,ii,iff,:).*df(iff)./surftmp); % units of Pa
+                        disp('Writing out units of Pa for pressure');
+                    otherwise
+                        error('''outputtype'' variable not recognized!')
+                end
+            end
+        end
+    end
+
     %% perform depth correction
-    % get depth map
-    if ~isnan(depth) % use constant
-        bathy = ones(length(lon),length(lat)) * depth;
-    else
-        % read bathymetry, interpolate over lat and lon
-        file_bathy='BATHYMETRY/bathymetry_SPEC3DG.mat';
-        load(file_bathy)
-        bathy = dpt;
-        % not currently used -- this may need to be interpolated TAL
-        % 20250115
-        disp('If trying to use bathymetry, you need to write the interpolation part of this code. Sorry. -TAL 20250115');
-        keyboard
+    if corrbath
+        % get depth map
+        if ~isnan(depth) % use constant
+            bathy = ones(length(lon),length(lat)) * depth;
+        else
+            % interpolate over lat and lon
+            [Mlat,Mlon] = meshgrid(lat,lon);
+            bathy = interp2(Mblat,Mblon,double(bathy0),Mlat,Mlon);
+            % check with 
+            % surf(Mlon,Mlat,bathy,'EdgeColor','none')
+        end
+        % apply depth correction from (Longuet-Higgins, 1950) (over freq)
+        for j = 1:length(f)
+            % get coefficients at the right frequency and ocean depth
+            sig=2*pi*f(j);
+            omega = 2.*sig;                           % omega: seismic angular freq
+            xh=omega.*bathy./betas;      % omega_s*h/beta
+            c1h = interp1(xc1,yc1,xh,'linear');
+            c2h = interp1(xc2,yc2,xh,'linear');
+            c3h = interp1(xc3,yc3,xh,'linear');
+            c4h = interp1(xc4,yc4,xh,'linear');
+            % root main squared coefficients
+            cc(:,:,j)=sqrt(c1h.^2+c2h.^2+c3h.^2+c4h.^2); 
+        end
+        % plot depth correction
+        if ~isnan(depth) % use constant
+            figure;
+            plot(f,squeeze(cc(1,1,:)));
+            title('Depth Correction with Frequency');
+            xlabel('Frequency (Hz)');
+            savefig([c_data_out,'depthresp'],gcf().Number,'pdf');
+        else
+            imagesc(cc(:,:,1));
+            disp('If trying to use bathymetry, you need to write the interpolation part of this code. Sorry. -TAL 20250115');
+            keyboard
+        end
+        % add depth correction
+        D = D.*cc;
     end
-    % apply depth correction from (Longuet-Higgins, 1950) (over freq)
-    for j = 1:length(f)
-        % get coefficients at the right frequency and ocean depth
-        sig=2*pi*f(j);
-        omega = 2.*sig;                           % omega: seismic angular freq
-        xh=omega.*bathy./betas;      % omega_s*h/beta
-        c1h = interp1(xc1,yc1,xh,'linear');
-        c2h = interp1(xc2,yc2,xh,'linear');
-        c3h = interp1(xc3,yc3,xh,'linear');
-        c4h = interp1(xc4,yc4,xh,'linear');
-        % root main squared coefficients
-        cc(:,:,j)=sqrt(c1h.^2+c2h.^2+c3h.^2+c4h.^2); 
+
+    %% convert to db if needed
+    if dbout
+        D = 10*log10(D);
     end
-    % plot depth correction
-    if ~isnan(depth) % use constant
-        figure;
-        plot(f,squeeze(cc(1,1,:)));
-        title('Depth Correction with Frequency');
-        xlabel('Frequency (Hz)');
-        savefig([c_data_out,'depthresp'],gcf().Number,'pdf');
-    else
-        imagesc(cc(:,:,1));
-        disp('If trying to use bathymetry, you need to write the interpolation part of this code. Sorry. -TAL 20250115');
-        keyboard
-    end
-    % add depth correction
-    D = D.*cc;
+ 
    
     %% plot to check or visualize
     if makeanim
