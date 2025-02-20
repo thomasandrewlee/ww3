@@ -19,22 +19,38 @@ clear all
 %% settings
 % c_data_in = ['/Users/tl7869/Downloads/WW3_2021_23/',... 
 %     'GLOBAL05_2021_T700_REF102040/']; % ww3 net cdf directory
-c_data_in = ['/Users/tl7869/Downloads/WW3_2021_23/',... 
-    'GLOBAL05_2023_T702_REF102040/FIELD_NC/GLOB-30M/']; % ww3 net cdf directory
-c_data_out = ['/Users/tl7869/Desktop/WW3_OUT_REF102040/']; % mat directory
-corrbath = true; % correct bathymetry
-depth = 1500; % in m; make NaN to use bathymetry
-c_bathy = '/Users/tl7869/Research/GEBCO_Bathymetry/gebco_2020_ncdf_MED/gebco_2020_n48.374_s27.5525_w-10.886_e28.7084.nc';
+% c_data_in = ['/Users/tl7869/Downloads/WW3_2021_23/new/']; % ww3 net cdf directory (new version 20240212)
+c_data_in = ['/Users/tl7869/Downloads/WW3_2021_23/test_ef/']; % ww3 net cdf directory (new version 20240212)
+c_data_out = ['/Users/tl7869/Desktop/WW3_OUT_NEW_EF/']; % mat directory
+% varofint = 'p2l'; % p2l or ef, if ef, no bathymetric correction is to be made, as everything is surface
+% corrbath = true; % correct bathymetry
+varofint = 'ef';
+corrbath = false;
+depth = NaN;
+% depth = 1500; % in m; make NaN to use bathymetry
+c_bathy = '/Users/tl7869/Research/GEBCO_Bathymetry/gebco_2024/GEBCO_2024.nc';
     % this is a ncdf file from gebco
-minlat = 34.8; % in degrees, leave as NaN to use global
+% for referencing only a certain area
+% minlat = 34.8; % in degrees, leave as NaN to use global
+minlat = NaN;
 minlon = -5.3;
 maxlat = 44.9;
 maxlon = 12.5;
+stplat = NaN; % bin step size in deg for latitude, make NaN to leave default
+stplon = 360; % same for longitude
+% for time sampling
+stime = datenum(1990,1,1); % start time cutoff (set to NaN to ignore)
+etime = datenum(2030,1,1); % end time cutoff
+dtime = datenum(0,0,1); % time steps; make NaN to use default
+% dtime = NaN;
+% energy and units handling (relevant only for p2l)
 flatearth = false; % need this for properly characterizing energy on earth, 
                     % not for small patch or non SPECFEM things or plotting
-outputtype = 'presspsd'; % 'forcepsd' 'presspsd' or 'press'
+outputtype = 'presspsd'; % 'forcepsd' 'presspsd' or 'press'; this is ignored for ef data
+unitoverride = true; % set this true to ignore the output units and assume its log10(Pa2 m2 s + 1e-12)
 dbout = true; % set true to output the data in decibels
 % plotting settings
+plotstep = 1; % in units of dtime
 makeanim = true; 
 animfreq = [0.1,0.2,0.3,0.5,1];
 
@@ -170,9 +186,9 @@ if corrbath
         % get varnames and add to Ctmp struct
         Btmp = ncinfo(c_bathy);
         % get data
-        blat = ncread(c_bathy,Btmp.Variables(1).Name);
-        blon = ncread(c_bathy,Btmp.Variables(2).Name); 
-        bathy0 = ncread(c_bathy,Btmp.Variables(3).Name);
+        blat = ncread(c_bathy,'lat');
+        blon = ncread(c_bathy,'lon'); 
+        bathy0 = ncread(c_bathy,varofint);
         % mesh
         [Mblat,Mblon] = meshgrid(blat,blon);
     end
@@ -183,10 +199,12 @@ files = dir(c_data_in);
 % get only p2l files
 gidx = cellfun(@length,{files.name}) > 5;
 files = files(gidx);
-gidx = cellfun(@(c) strcmpi(c(end-5:end),'p2l.nc'),{files.name});
+endstr = [varofint,'.nc'];
+gidx = cellfun(@(c) strcmpi(c((end-length(endstr)+1):end),endstr),{files.name});
 files = files(gidx);
 
 %% loop over and read files (Get p2l var)
+%parfor i = 1:length(files)
 for i = 1:length(files)
     % get file name
     c_ncfile = [files(i).folder,'/',files(i).name];
@@ -200,17 +218,22 @@ for i = 1:length(files)
     %% get data
     % define start time
     t0 = datenum(1990,1,1);
-    t = t0 + ncread(c_ncfile,Ctmp.Variables(4).Name);
-    f = ncread(c_ncfile,Ctmp.Variables(3).Name);
-    lon = ncread(c_ncfile,Ctmp.Variables(1).Name); 
-    lat = ncread(c_ncfile,Ctmp.Variables(2).Name);
-    % save scale factor and unitstring
-    scalefact = Ctmp.Variables(7).Attributes(5).Value;
-    unitstr = Ctmp.Variables(7).Attributes(3).Value;
+    % get time freq and pos
+    t = t0 + ncread(c_ncfile,'time');
+    f = ncread(c_ncfile,'f');
+    lon = ncread(c_ncfile,'longitude'); 
+    lat = ncread(c_ncfile,'latitude');
+    % get the right variable of interest
+    vidx = find(cellfun(@(c) strcmpi(c,varofint),{Ctmp.Variables.Name}));
+    % save scale factor and unitstring (Scale factor should be automatically removed
+    scidx = find(cellfun(@(c) strcmpi(c,'scale_factor'),{Ctmp.Variables(vidx).Attributes.Name}));
+    uidx = find(cellfun(@(c) strcmpi(c,'units'),{Ctmp.Variables(vidx).Attributes.Name}));
+    scalefact = Ctmp.Variables(vidx).Attributes(scidx).Value;
+    unitstr = Ctmp.Variables(vidx).Attributes(uidx).Value;
     % add to D
-    D = ncread(c_ncfile,Ctmp.Variables(7).Name); % indexed as lon, lat, f, t
+    D = ncread(c_ncfile,varofint); % indexed as lon, lat, f, t
 
-    %% trim down if needed
+    %% trim down spatially if needed
     if sum(isnan([minlat,minlon,maxlat,maxlon]))==0
         lonidx = find((minlon <= lon) & (lon <= maxlon));
         latidx = find((minlat <= lat) & (lat <= maxlat));
@@ -218,57 +241,159 @@ for i = 1:length(files)
         lon = lon(lonidx);
         lat = lat(latidx);
     end
+    % resample longitude if needed
+    if ~isnan(stplon)
+        % generate edges of new bins
+        newlon = linspace(min(lon),max(lon),ceil(range(lon)/stplon)+1);
+        % initialize new version
+        Dnew = nan([length(newlon)-1 size(D,2:4)]);
+        % loop over bins
+        for j = 2:length(newlon)
+            % get longitude indices
+            lonidx = find((newlon(j-1) <= lon) & (lon <= newlon(j)));
+            % average (break up by lat so we don't crash matlab)
+            for ii = 1:length(lat)
+                tmpD = D(lonidx,ii,:,:);
+                Dnew(j-1,ii,:,:) = log10(mean(10.^tmpD,1,"omitnan"));
+            end
+        end
+        D = Dnew;
+        lon = newlon(1:end-1)+mean(diff(newlon))/2; % centers of bins
+         clear Dnew % free up memory
+    end
+    % resample latitude if needed
+    if ~isnan(stplat)
+        % generate edges of new bins
+        newlat = linspace(min(lat),max(lat),ceil(range(lat)/stplat)+1);
+        % initialize new version
+        Dnew = nan([length(lon) length(newlat)-1 size(D,3:4)]);
+        % loop over bins
+        for j = 2:length(newlat)
+            % get longitude indices
+            latidx = find((newlat(j-1) <= lat) & (lat <= newlat(j)));
+            % average (break up by lat so we don't crash matlab)
+            for ii = 1:length(lat)
+                tmpD = D(ii,latidx,:,:);
+                Dnew(ii,j-1,:,:) = log10(mean(10.^tmpD,2,"omitnan"));
+            end
+        end
+        D = Dnew;
+        lat = newlat(1:end-1)+mean(diff(newlat))/2; % centers of bins
+        clear Dnew % free up memory
+    end
+
+    %% trim down temporally if needed
+    if sum(isnan([stime,etime]))==0
+        tidx = find((stime <= t) & (t <= etime));
+        D = D(:,:,:,tidx);
+        t = t(tidx);
+    end
+    % resample if dtime is set
+    if ~isnan(dtime)
+        % generate edges of new bins
+        newt = linspace(min(t),max(t),ceil(range(t)/dtime)+1);
+        % initialize new version
+        Dnew = nan([size(D,1:3) length(newt)]);
+        % loop over bins
+        for j = 2:length(newt)
+            % get longitude indices
+            tidx = find((newt(j-1) <= t) & (t <= newt(j)));
+            % average (break up by something (biggest thing) so we don't crash matlab)
+            [~, maxidx] = max(size(D,1:3));
+            switch maxidx
+                case 1 % loop over lon
+                    for ii = 1:length(lon)
+                        tmpD = D(ii,:,:,tidx);
+                        Dnew(ii,:,:,j-1) = log10(mean(10.^tmpD,4,"omitnan"));
+                    end
+                case 2 % loop over lat
+                    for ii = 1:length(lat)
+                        tmpD = D(:,ii,:,tidx);
+                        Dnew(:,ii,:,j-1) = log10(mean(10.^tmpD,4,"omitnan"));
+                    end
+                case 3 % loop over frequency
+                    for ii = 1:length(f)
+                        tmpD = D(:,:,ii,tidx);
+                        Dnew(:,:,ii,j-1) = log10(mean(10.^tmpD,4,"omitnan"));
+                    end
+                otherwise
+                    error('Something went wrong trying to find the most-populated data-axis')
+            end
+        end
+        D = Dnew;
+        t = newt(1:end-1)+mean(diff(newt))/2; % centers of bins
+        clear Dnew % free up memory
+    end
     
     %% perform scaling and conversion to pressure
-    % take care of units
-    if strcmpi('log10(Pa2 m2 s+1E-12)',unitstr)
-        % D=exp(log(10).*D.*scalefact)-(1E-12-1E-16); % from lucia (this
-        % doesn't work since it uses the scale and makes everything close
-        % to zero then exponentiates to make everything close to 1) with
-        % variation <1% i.e., tiny when measured in db
-        % 
-        % this is what ivy does in https://github.com/sirpipat/MERMAID_buffer/blob/master/p2l2psd.m
-        D = 10 .^ D; % remove log
-        D = D * 1e12; % multiply 1E12 to remove +1E-12 in the unit
-        D = D * scalefact^2; % multiply (4E-4)^2 to remove a scale factor associated with the pressure
-        disp('Original unit is log10(Pa2 m2 s+1E-12), converted to Pa2 m2 s');
-    else
-        disp('Units do not match! Check ''unitstr''');
-        keyboard
-    end
-    % get frequencies / steps
-    f = 2*f; % convert to seismic freq
-    xfr = exp(log(f(end)/f(1)) / (length(f)-1));  % determines the xfr geometric progression factor
-    df = f*0.5*(xfr-1/xfr); % frequency intervals in wave model times 2 (1/s)
-    % surface computation of a single element (dS)
-    delta_phi=0.5; % ocean wave model discretization en degre
-    delta_lamb=0.5; % ocean wave model discretization en degre
-    % convert
-    R_E=6371000.; 
-    pressure = nan(size(D));
-    for ii=1:length(lat)
-        for jj=1:length(lon)
-            if flatearth
-                surftmp=(R_E^2)*delta_phi.*(pi/180).*delta_lamb.*(pi/180); % this is in m2
-            else
-                surftmp=(R_E^2)*sin(pi/180*(90-lat(ii)))*delta_phi.*(pi/180).*delta_lamb.*(pi/180);
-            end
-            for iff = 1:length(f)
-                switch outputtype
-                    case 'forcepsd'
-                        D(jj,ii,iff,:)=(2*pi).^2*(2.*D(jj,ii,iff,:).*surftmp); % units of N2 s (N2 Hz-1) 
-                        disp('Writing out units of N2 Hz-1 for force PSD');
-                    case 'presspsd'
-                        D(jj,ii,iff,:)=(2*pi).^2*(2.*D(jj,ii,iff,:)./surftmp); % units of Pa2 s (Pa2 Hz-1) 
-                        disp('Writing out units of Pa2 Hz-1 for pressure PSD');
-                    case 'pressure'
-                        D(jj,ii,iff,:)=2*pi*sqrt(2*D(jj,ii,iff,:).*df(iff)./surftmp); % units of Pa
-                        disp('Writing out units of Pa for pressure');
-                    otherwise
-                        error('''outputtype'' variable not recognized!')
+    if strcmpi('p2l',varofint)
+        % take care of units
+        if strcmpi('log10(Pa2 m2 s+1E-12)',unitstr)
+            % D=exp(log(10).*D.*scalefact)-(1E-12-1E-16); % from lucia (this
+            % doesn't work since it uses the scale and makes everything close
+            % to zero then exponentiates to make everything close to 1) with
+            % variation <1% i.e., tiny when measured in db 
+            % [update: this is because the ncread routine is applying scaling
+            % already! (20240212)]
+            % 
+            % this is what ivy does in https://github.com/sirpipat/MERMAID_buffer/blob/master/p2l2psd.m
+            % D = 10 .^ D; % remove log
+            % D = D * 1e12; % multiply 1E12 to remove +1E-12 in the unit
+            % D = D * scalefact^2; % multiply (4E-4)^2 to remove a scale factor associated with the pressure
+            % this is also probably wrong, since the multiplication by 1e12
+            % should be a subtraction of 1e-12 and the scale factor change is
+            % not needed.... (pers. comm. Fabrice Ardhuin 20240212)
+            %
+            % finally, this should be the proper way!
+            D = (10 .^D) - (1E-12);
+            disp('Original unit is log10(Pa2 m2 s+1E-12), converted to Pa2 m2 s');
+        elseif unitoverride
+            warning(['Units do not match! Units given are: ',unitstr]);
+            D = (10 .^D) - (1E-12);
+        else
+            disp('Units do not match! Check ''unitstr''');
+            keyboard
+        end
+        % get frequencies / steps
+        f = 2*f; % convert to seismic freq
+        xfr = exp(log(f(end)/f(1)) / (length(f)-1));  % determines the xfr geometric progression factor
+        df = f*0.5*(xfr-1/xfr); % frequency intervals in wave model times 2 (1/s)
+        % surface computation of a single element (dS)
+        delta_phi=0.5; % ocean wave model discretization en degre
+        delta_lamb=0.5; % ocean wave model discretization en degre
+        % convert
+        R_E=6371000.; 
+        pressure = nan(size(D));
+        for ii=1:length(lat)
+            for jj=1:length(lon)
+                if flatearth
+                    surftmp=(R_E^2)*delta_phi.*(pi/180).*delta_lamb.*(pi/180); % this is in m2
+                else
+                    surftmp=(R_E^2)*sin(pi/180*(90-lat(ii)))*delta_phi.*(pi/180).*delta_lamb.*(pi/180);
+                end
+                for iff = 1:length(f)
+                    switch outputtype
+                        case 'forcepsd'
+                            D(jj,ii,iff,:)=(2*pi).^2*(2.*D(jj,ii,iff,:).*surftmp); % units of N2 s (N2 Hz-1) 
+                            disp('Writing out units of N2 Hz-1 for force PSD');
+                        case 'presspsd'
+                            D(jj,ii,iff,:)=(2*pi).^2*(2.*D(jj,ii,iff,:)./surftmp); % units of Pa2 s (Pa2 Hz-1) 
+                            disp('Writing out units of Pa2 Hz-1 for pressure PSD');
+                        case 'pressure'
+                            D(jj,ii,iff,:)=2*pi*sqrt(2*D(jj,ii,iff,:).*df(iff)./surftmp); % units of Pa
+                            disp('Writing out units of Pa for pressure');
+                        otherwise
+                            error('''outputtype'' variable not recognized!')
+                    end
                 end
             end
         end
+    elseif strcmpi('ef',varofint)
+        % things are currently in units of log(m2 s) do we need to do anything?
+        D = (10 .^D) - (1E-12);
+        disp('Original unit is log10(m2 s+1E-12), converted to m2 s (m2/Hz)');
+    else
+        disp('''varofint'' not recognized!')
     end
 
     %% perform depth correction
@@ -297,16 +422,27 @@ for i = 1:length(files)
             cc(:,:,j)=sqrt(c1h.^2+c2h.^2+c3h.^2+c4h.^2); 
         end
         % plot depth correction
-        if ~isnan(depth) % use constant
-            figure;
-            plot(f,squeeze(cc(1,1,:)));
-            title('Depth Correction with Frequency');
-            xlabel('Frequency (Hz)');
-            savefig([c_data_out,'depthresp'],gcf().Number,'pdf');
-        else
-            imagesc(cc(:,:,1));
-            disp('If trying to use bathymetry, you need to write the interpolation part of this code. Sorry. -TAL 20250115');
-            keyboard
+        figure;
+        plot(f,squeeze(cc(1,1,:)));
+        title('Depth Correction with Frequency');
+        xlabel('Frequency (Hz)');
+        savefig([c_data_out,'depthresp'],gcf().Number,'pdf');
+        if isnan(depth) % plot maps
+            for ianimfreq = 1:length(animfreq) 
+                if ianimfreq == 1
+                    if ~isdir([c_data_out,'depthrespmaps/']);
+                        mkdir([c_data_out,'depthrespmaps/']);
+                    end
+                end
+                [~,ifreq] = min(abs(f-animfreq(ianimfreq))); 
+                figure;
+                imagesc(lon,lat,cc(:,:,j)');
+                title(['Depth Correction @',num2str(f(ifreq)),'Hz']);
+                colorbar;
+                set(gca,'YDir','normal');
+                savefig([c_data_out,'depthrespmaps/',num2str(animfreq(ianimfreq)),'Hz/'],gcf().Number,'pdf');
+                close gcf
+            end
         end
         % add depth correction
         D = D.*cc;
@@ -317,10 +453,10 @@ for i = 1:length(files)
         D = 10*log10(D);
     end
  
-   
+  
     %% plot to check or visualize
     if makeanim
-        for itime = 1:8:length(t) % 8-step for daily plots on a 3-hour sampling
+        for itime = 1:plotstep:length(t) % 8-step for daily plots on a 3-hour sampling
             for ianimfreq = 1:length(animfreq) 
                 if itime == 1
                     if ~isdir([c_data_out,num2str(animfreq(ianimfreq)),'Hz/']);
@@ -346,12 +482,12 @@ for i = 1:length(files)
 
     %% save
     if sum(isnan([minlat,minlon,maxlat,maxlon]))==0 % filtered case
-            fnametmp = [c_data_out,'SW_',num2str(minlat),'_',num2str(minlon),...
+            fnametmp = [c_data_out,varofint,num2str(minlat),'_',num2str(minlon),...
             'NE_',num2str(maxlat),'_',num2str(maxlon),...
             datestr(t(1),'yyyymmdd'),'_',...
             datestr(t(end),'yyyymmdd'),'.mat'];
     else % global case
-        fnametmp = [c_data_out,'GLOBAL_',...
+        fnametmp = [c_data_out,varofint,'_GLOBAL_',...
             datestr(t(1),'yyyymmdd'),'_',...
             datestr(t(end),'yyyymmdd'),'.mat'];
     end
