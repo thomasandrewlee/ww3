@@ -17,12 +17,13 @@ clc
 
 %% settings
 httpurl1 = 'https://data-ww3.ifremer.fr/PROJECT/CCI/RUNS/GLOB-30M/'; % first part of path
-% year_range = 1991:2024;
-year_range = 2021:2023;
+year_range = 1991:2024;
+%year_range = 2021:2023;
 httpurl2 = '/FIELD_NC/'; % second part of path
 ftmp1 = 'CCI_WW3-GLOB-30M'; % first part of filename
 varname = 'ef'; % ef or p2l
-c_out_nc = '/Users/tl7869/Downloads/WW3_2021_23/test_ef/'; % where to save nc files
+%c_out_nc = '/Users/tl7869/Downloads/WW3_2021_23/test_ef/'; % where to save nc files
+c_out_nc = '/Volumes/WW3/EF/'; %directory to save nc files
 
 %% construct file names to loop over
 fnames.path = [];

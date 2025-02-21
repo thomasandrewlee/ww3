@@ -17,18 +17,19 @@ close all
 clear all
 
 %% settings
-% c_data_in = ['/Users/tl7869/Downloads/WW3_2021_23/',... 
+user_str = '/Users/tl7869/';
+% c_data_in = [user_str,'Downloads/WW3_2021_23/',... 
 %     'GLOBAL05_2021_T700_REF102040/']; % ww3 net cdf directory
-% c_data_in = ['/Users/tl7869/Downloads/WW3_2021_23/new/']; % ww3 net cdf directory (new version 20240212)
-c_data_in = ['/Users/tl7869/Downloads/WW3_2021_23/test_ef/']; % ww3 net cdf directory (new version 20240212)
-c_data_out = ['/Users/tl7869/Desktop/WW3_OUT_NEW_EF/']; % mat directory
+% c_data_in = [user_str,'Downloads/WW3_2021_23/new/']; % ww3 net cdf directory (new version 20240212)
+c_data_in = [user_str,'Downloads/WW3_2021_23/test_ef/']; % ww3 net cdf directory (new version 20240212)
+%c_data_out = [user_str,'Desktop/WW3_OUT_NEW_EF/']; % mat directory
 % varofint = 'p2l'; % p2l or ef, if ef, no bathymetric correction is to be made, as everything is surface
 % corrbath = true; % correct bathymetry
 varofint = 'ef';
 corrbath = false;
 depth = NaN;
 % depth = 1500; % in m; make NaN to use bathymetry
-c_bathy = '/Users/tl7869/Research/GEBCO_Bathymetry/gebco_2024/GEBCO_2024.nc';
+c_bathy = [user_str,'Research/GEBCO_Bathymetry/gebco_2024/GEBCO_2024.nc'];
     % this is a ncdf file from gebco
 % for referencing only a certain area
 % minlat = 34.8; % in degrees, leave as NaN to use global
@@ -56,7 +57,7 @@ animfreq = [0.1,0.2,0.3,0.5,1];
 
 %% load coast data
 % load coast
-load('/Users/tl7869/Research/mermaid/coast.mat');
+load([user_str,'Research/mermaid/coast.mat']);
 clat = lat; clon = lon; 
 clear lat lon;
 
