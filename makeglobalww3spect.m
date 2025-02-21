@@ -16,12 +16,13 @@ clc
 
 %% settings
 user_str = '/Users/thomaslee/';
-c_output = [user_str,'Downloads/WW3_GLOB_SPECT/']; % output for .mat spectra 
+c_output = [user_str,'Downloads/WW3_GLOB_SPECT/NS/']; % output for .mat spectra 
 c_input = [user_str,'Downloads/WW3_OUT_NEW_EF/']; %readww3.m output dir with mat
-latstep = 0; % in degrees, otherwise NaN for default value from input
+latstep = 90; % in degrees, otherwise NaN for default value from input
 twindow = 0; % 0 for all into one, NaN for default, otherwise a datenum
 makeplots = true; % make psd pdf heatmap for each spectra
 usepercentile = NaN; % NaN to use average, otherwise 0-100
+flatearth = false; % use a flat earth assumption (don't correct for curvature)
 
 % setup output
 if ~isfolder(c_output)
@@ -53,6 +54,10 @@ for i = 1:length(files)
     load([files(i).folder,'/',files(i).name])
     disp(['Read file: ',files(i).folder,'/',files(i).name]);
     % trim / interpolate lat if need be
+    if ~flatearth
+        surftmp = ((pi/180)^2)*cos(pi/180*(lat));
+        D = 10*log10((10.^(D/10)).*surftmp');
+    end
     if ~isnan(latstep)
         if latstep==0 % collapse the lat field
             lat = 0;
@@ -125,7 +130,7 @@ if ~isnan(twindow)
             end
             % make plot for that spectra
             if makeplots
-                tmpD = squeeze(D); % now of dims Nfreq x Ntime
+                tmpD = squeeze(D(:,i,:,:)); % now of dims Nfreq x Ntime
                 tmpf = ones(size(tmpD)).*f;
                 hf = figure; ha = axes(hf);
                 histogram2(ha,1./tmpf,tmpD,'DisplayStyle','tile',...
