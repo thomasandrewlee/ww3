@@ -16,16 +16,22 @@ clc
 
 %% settings
 user_str = '/Users/thomaslee/';
-c_output = [user_str,'Downloads/WW3_GLOB_SPECT/']; % output for .mat spectra 
+c_output = [user_str,'Downloads/WW3_GLOB_SPECT/NS/']; % output for .mat spectra 
 c_input = [user_str,'Downloads/WW3_OUT_NEW_EF/']; %readww3.m output dir with mat
-latstep = NaN; % in degrees, otherwise NaN for default value from input
+latstep = 90; % in degrees, otherwise NaN for default value from input
 twindow = 0; % 0 for all into one, NaN for default, otherwise a datenum
 makeplots = true; % make psd pdf heatmap for each spectra
 usepercentile = NaN; % NaN to use average, otherwise 0-100
+flatearth = false; % use a flat earth assumption (don't correct for curvature)
 
 % setup output
 if ~isfolder(c_output)
-    mkdir(c_output)
+    mkdir(c_output);
+end
+if makeplots
+    if ~isfolder([c_output,'plots'])
+        mkdir([c_output,'plots']);
+    end
 end
 
 %% read and stitch data
@@ -37,19 +43,23 @@ files = files(gidx);
 gidx = cellfun(@(c) strcmpi(c(end-3:end),'.mat'),{files.name});
 files = files(gidx);
 % initialize structures
-data = [];
-lattitude = [];
-frequency = [];
-time = [];
+D0 = [];
+lat0 = [];
+f0 = [];
+t0 = [];
 
 % loop over files
 for i = 1:length(files)
     % load file
     load([files(i).folder,'/',files(i).name])
-
+    disp(['Read file: ',files(i).folder,'/',files(i).name]);
     % trim / interpolate lat if need be
+    if ~flatearth
+        surftmp = ((pi/180)^2)*cos(pi/180*(lat));
+        D = 10*log10((10.^(D/10)).*surftmp');
+    end
     if ~isnan(latstep)
-        if latsetp==0 % collapse the lat field
+        if latstep==0 % collapse the lat field
             lat = 0;
             if ~isnan(usepercentile) % use percentile
                 D = 10*log10(percentile(10.^(D/10),usepercentile,2));
@@ -58,18 +68,130 @@ for i = 1:length(files)
             end
         else % window the lat field
             latbins = linspace(min(lat),max(lat),ceil(range(lat)/latstep)+1); % edges
+            newD = nan([size(D,1), length(latbins)-1, size(D,3:4)]);
             for j = 2:length(latbins) % loop
+                % get lats of interest
+                lidx = find((latbins(j-1) <= lat) & (lat <= latbins(j)));
+                tmpdat = 10.^(D(:,lidx,:,:)/10);
+                % compute average / percentile
+                if ~isnan(usepercentile)
+                    newD(:,j-1,:,:) = 10*log10(percentile(tmpdat,usepercentile,2));
+                else
+                    newD(:,j-1,:,:) = 10*log10(mean(tmpdat,2,"omitnan"));
+                end
             end
-            lat = latbins(1:end-1)+latstep/2
+            lat = latbins(1:end-1)+latstep/2;
+            D = newD;
         end
     end
 
     % check if lat and frq match (and lon is length 1)
     if i==1
         % set lat and frq
+        lat0 = lat; f0 = f;
     else
+        % check lon is 1
+        if size(D,1)~=1
+            error('Hey! For some reason, the longitude axis has length greater than one!');
+        end
+        % check values
+        if ~isequal(lat,lat0) | ~isequal(f0,f)
+            error('Either the latitude or frequency does not match!');
+        end
     end
     
     % stitch on tme dimension
-
+    t0 = [t0 t];
+    D0 = cat(4,D0,D);
 end
+% clear and swap
+D = D0;
+lat = lat0;
+t = t0;
+f = f0;
+clear D0 lat0 t0 f0
+
+%% divide into time bins
+if ~isnan(twindow)
+    for i = 1:size(D,2) % latitude bins
+        if twindow == 0 % aggregate over all times
+            if i == 1
+                % initialize the new spectra
+                newD = nan([size(D,1:3),1]);
+            end
+            % compute average / percentile
+            if ~isnan(usepercentile)
+                newD(:,i,:,:) = 10*log10(percentile(10.^(D(:,i,:,:)/10),usepercentile,4));
+            else
+                newD(:,i,:,:) = 10*log10(mean(10.^(D(:,i,:,:)/10),4,"omitnan"));
+            end
+            if i == size(D,2) % final update
+                t = mean(t,"omitnan");
+            end
+            % make plot for that spectra
+            if makeplots
+                tmpD = squeeze(D(:,i,:,:)); % now of dims Nfreq x Ntime
+                tmpf = ones(size(tmpD)).*f;
+                hf = figure; ha = axes(hf);
+                histogram2(ha,1./tmpf,tmpD,'DisplayStyle','tile',...
+                    'ShowEmptyBins','on','EdgeColor','none');
+                ha.Title.String = ['time bin 1 of 1; lat bin ',num2str(i),' of ',length(lat)];
+                ha.XLabel.String = 'Period (s)';
+                ha.YLabel.String = 'Decibels';
+                cb = colorbar;
+                cb.Label.String = 'Counts';
+                hold(ha,'on');
+                errorbar(ha,1./f,squeeze(newD(:,i,:,:)),...
+                    std(10*log10(10.^(tmpD/10)),[],2,"omitnan"),...
+                    'Color',[0.6350 0.0780 0.1840],'LineWidth',1.5);
+                savefig([c_output,'plots/t1_l',num2str(i)],hf.Number,'pdf');
+                close(hf);
+            end
+        else % redo time stepping
+            if i == 1
+                % window time
+                tbins = linspace(min(t),max(t),ceil(range(t)/twindow)+1); % edges
+                % initialize the new spectra
+                newD = nan([size(D,1:3),length(tbins)-1]);
+            end
+            for j = 2:length(tbins) % loop
+                % get times of interest
+                tidx = find((tbins(j-1) <= t) & (t <= tbins(j)));
+                tmpdat = 10.^(D(:,:,:,tidx)/10); % take out of log
+                % compute average / percentile
+                if ~isnan(usepercentile)
+                    newD(:,i,:,j-1) = 10*log10(percentile(tmpdat,usepercentile,2));
+                else
+                    newD(:,i,:,j-1) = 10*log10(mean(tmpdat,2,"omitnan"));
+                end
+                % make plot for that spectra
+                if makeplots
+                    tmpD = squeeze(tmpdat); % now of dims Nfreq x Ntime
+                    tmpf = ones(size(tmpD)).*f;
+                    hf = figure; ha = axes(hf);
+                    histogram2(ha,1./tmpf,tmpD,'DisplayStyle','tile',...
+                        'ShowEmptyBins','on','EdgeColor','none');
+                    ha.Title.String = ['time bin ',num2str(j-1),' of ',num2str(length(tbins)-1),...
+                        '; lat bin ',num2str(i),' of ',length(lat)];
+                    ha.XLabel.String = 'Period (s)';
+                    ha.YLabel.String = 'Decibels';
+                    cb = colorbar;
+                    cb.Label.String = 'Counts';
+                    hold(ha,'on');
+                    errorbar(ha,1./f,squeeze(newD(:,i,:,j-1)),...
+                        std(10*log10(10.^(tmpD/10)),[],2,"omitnan"),...
+                        'Color',[0.6350 0.0780 0.1840],'LineWidth',1.5);
+                    savefig([c_output,'plots/t',num2str(j-1),'_l',num2str(i)],hf.Number,'pdf');
+                    close(hf);
+                end
+            end
+            if i == size(D,2) % do the final time update
+                t = tbins(1:end-1)+twindow/2;
+            end
+        end
+    end
+    D = newD;  % update
+end
+
+%% save data
+save([c_output,'spectras'],'D','lat','f','t','-mat','-v7.3');
