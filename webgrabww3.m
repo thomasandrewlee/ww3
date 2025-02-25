@@ -14,10 +14,12 @@
 close all
 clear all
 clc
+delete(gcp('nocreate'))
 
 %% settings
 httpurl1 = 'https://data-ww3.ifremer.fr/PROJECT/CCI/RUNS/GLOB-30M/'; % first part of path
-year_range = 1991:2024;
+ftimes = datetime(1995,12,1):calmonths(1):datetime(2024,12,1);
+%year_range = 1995:2024;
 %year_range = 2021:2023;
 httpurl2 = '/FIELD_NC/'; % second part of path
 ftmp1 = 'CCI_WW3-GLOB-30M'; % first part of filename
@@ -25,26 +27,36 @@ varname = 'ef'; % ef or p2l
 %c_out_nc = '/Users/tl7869/Downloads/WW3_2021_23/test_ef/'; % where to save nc files
 c_out_nc = '/Volumes/WW3/EF/'; %directory to save nc files
 
-%% construct file names to loop over
-fnames.path = [];
-fnames.file = [];
-fcount = 0;
-for i = 1:length(year_range)
-    for j = 1:12 % months
-        fcount = fcount+1;
-        fnames(fcount).path = [httpurl1,num2str(year_range(i)),httpurl2];
-        ftmp2 = ['_',num2str(year_range(i)),num2str(j,'%02i'),'_',varname,'.nc'];
-        fnames(fcount).file = [ftmp1,ftmp2];
-    end
-end
-
 %% loop over files and save
-for i = 1:length(fnames)
+parpool(4);
+parfor i = 1:length(ftimes)
+    % set paths
+    pathtmp = [httpurl1,datestr(ftimes(i),'yyyy'),httpurl2];
+    nametmp = [ftmp1,'_',datestr(ftimes(i),'yyyymm'),'_',varname,'.nc'];
     downloadOptions = weboptions('Timeout', Inf);
-    % Download the file
-    websave([c_out_nc,fnames(i).file], [fnames(i).path,fnames(i).file], downloadOptions);
-    % report
-    disp(['Saved ',fnames(i).path,fnames(i).file,' as ',c_out_nc,fnames(i).file]);
+    % check if it exists
+    if ~isfile([c_out_nc,nametmp])
+        % Download the file
+        success = 0;
+        while ~success
+            try
+                disp([datestr(datetime('now')),' - Starting download of: ',nametmp])
+                websave([c_out_nc,nametmp], [pathtmp,nametmp], downloadOptions);
+                success = 1; 
+            catch ME
+                disp([datestr(datetime('now')),' - Problem with: ',nametmp])
+                warning(ME.message)
+                disp('Waiting a bit and trying again....')
+                pause(120);
+                success = 0;
+            end
+        end
+        % report
+        disp([datestr(datetime('now')),' - Saved ',pathtmp,nametmp,' as ',c_out_nc,nametmp]);
+    else
+        % report
+        disp([datestr(datetime('now')),' - ',c_out_nc,nametmp,' already exists!']);
+    end
 end
 
 
