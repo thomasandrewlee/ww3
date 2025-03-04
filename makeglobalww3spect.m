@@ -227,7 +227,7 @@ if ~isnan(twindow)
             close(hf);
         end
     end
-    t = newT;
+    t = newt;
     D = newD;  % update
 end
 
