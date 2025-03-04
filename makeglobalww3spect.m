@@ -15,11 +15,12 @@ clear all
 clc
 
 %% settings
-user_str = '/Users/thomaslee/';
-c_output = [user_str,'Downloads/WW3_GLOB_SPECT/NS/']; % output for .mat spectra 
-c_input = [user_str,'Downloads/WW3_OUT_NEW_EF/']; %readww3.m output dir with mat
+user_str = '/Users/tl7869/';
+c_output = [user_str,'Downloads/WW3_GLOB_SPECT/NSTYEAR/']; % output for .mat spectra 
+c_input = [user_str,'Desktop/WW3_OUT_NEW_EF/']; %readww3.m output dir with mat
 latstep = 90; % in degrees, otherwise NaN for default value from input
-twindow = 0; % 0 for all into one, NaN for default, otherwise a datenum
+%twindow = 0; % 0 for all into one, NaN for default, otherwise a datenum
+twindow = datenum(1,0,0); % 0 for all into one, NaN for default, otherwise a datenum
 makeplots = true; % make psd pdf heatmap for each spectra
 usepercentile = NaN; % NaN to use average, otherwise 0-100
 flatearth = false; % use a flat earth assumption (don't correct for curvature)
@@ -135,14 +136,14 @@ if ~isnan(twindow)
                 hf = figure; ha = axes(hf);
                 histogram2(ha,1./tmpf,tmpD,'DisplayStyle','tile',...
                     'ShowEmptyBins','on','EdgeColor','none');
-                ha.Title.String = ['time bin 1 of 1; lat bin ',num2str(i),' of ',length(lat)];
+                ha.Title.String = ['time bin 1 of 1; lat bin ',num2str(i),' of ',num2str(length(lat))];
                 ha.XLabel.String = 'Period (s)';
                 ha.YLabel.String = 'Decibels';
                 cb = colorbar;
                 cb.Label.String = 'Counts';
                 hold(ha,'on');
                 errorbar(ha,1./f,squeeze(newD(:,i,:,:)),...
-                    std(10*log10(10.^(tmpD/10)),[],2,"omitnan"),...
+                    std(tmpD,[],2,"omitnan"),...
                     'Color',[0.6350 0.0780 0.1840],'LineWidth',1.5);
                 savefig([c_output,'plots/t1_l',num2str(i)],hf.Number,'pdf');
                 close(hf);
@@ -157,39 +158,76 @@ if ~isnan(twindow)
             for j = 2:length(tbins) % loop
                 % get times of interest
                 tidx = find((tbins(j-1) <= t) & (t <= tbins(j)));
-                tmpdat = 10.^(D(:,:,:,tidx)/10); % take out of log
+                tmpdat = 10.^(D(:,i,:,tidx)/10); % take out of log
                 % compute average / percentile
                 if ~isnan(usepercentile)
-                    newD(:,i,:,j-1) = 10*log10(percentile(tmpdat,usepercentile,2));
+                    newD(:,i,:,j-1) = 10*log10(percentile(tmpdat,usepercentile,4));
                 else
-                    newD(:,i,:,j-1) = 10*log10(mean(tmpdat,2,"omitnan"));
+                    newD(:,i,:,j-1) = 10*log10(mean(tmpdat,4,"omitnan"));
                 end
                 % make plot for that spectra
                 if makeplots
-                    tmpD = squeeze(tmpdat); % now of dims Nfreq x Ntime
+                    tmpD = squeeze(10*log10(tmpdat)); % now of dims Nfreq x Ntime
                     tmpf = ones(size(tmpD)).*f;
                     hf = figure; ha = axes(hf);
                     histogram2(ha,1./tmpf,tmpD,'DisplayStyle','tile',...
                         'ShowEmptyBins','on','EdgeColor','none');
                     ha.Title.String = ['time bin ',num2str(j-1),' of ',num2str(length(tbins)-1),...
-                        '; lat bin ',num2str(i),' of ',length(lat)];
+                        '; lat bin ',num2str(i),' of ',num2str(length(lat))];
                     ha.XLabel.String = 'Period (s)';
                     ha.YLabel.String = 'Decibels';
                     cb = colorbar;
                     cb.Label.String = 'Counts';
                     hold(ha,'on');
                     errorbar(ha,1./f,squeeze(newD(:,i,:,j-1)),...
-                        std(10*log10(10.^(tmpD/10)),[],2,"omitnan"),...
+                        std(tmpD,[],2,"omitnan"),...
                         'Color',[0.6350 0.0780 0.1840],'LineWidth',1.5);
                     savefig([c_output,'plots/t',num2str(j-1),'_l',num2str(i)],hf.Number,'pdf');
                     close(hf);
                 end
             end
-            if i == size(D,2) % do the final time update
-                t = tbins(1:end-1)+twindow/2;
+            newt = tbins(1:end-1)+twindow/2;
+            % if i == size(D,2) % do the final time update
+            %     t = tbins(1:end-1)+twindow/2;
+            % end
+            % make plot of time evolution
+            sqD = squeeze(newD(:,i,:,:));
+            meanD = 10*log10(median(10.^(sqD/10),1));
+            hf = figure; ha = axes(hf);
+            plot(ha,newt,meanD,'k'); datetick(ha,'x');
+            ha.Title.String = ['average power in all time bins for lat bin ',num2str(i),' of ',num2str(length(lat))];
+            ha.XLabel.String = 'Year';
+            ha.YLabel.String = 'Decibels';
+            savefig([c_output,'plots/tall_l',num2str(i)],hf.Number,'pdf');
+            close(hf);
+            % make plot of time change for each band relative
+            Nbands = 10;
+            fidx = round(linspace(1,length(f),Nbands));
+            ratD = (10.^(sqD/10))./median(10.^(sqD/10),2);
+            hf = figure; ha = axes(hf);
+            plot(ha,newt,ratD(fidx,:)); datetick(ha,'x');
+            legend(num2str(1./f(fidx)));
+            ha.Title.String = ['relative power in all time bins for lat bin ',num2str(i),' of ',num2str(length(lat))];
+            ha.XLabel.String = 'Year';
+            ha.YLabel.String = 'Ratio';
+            savefig([c_output,'plots/tall_l',num2str(i),'_ratio'],hf.Number,'pdf');
+            close(hf);
+            % make plot of best fitting slope as function of freq/period
+            slps = nan(length(f),1);
+            for j = 1:length(f)
+                p = polyfit(year(newt),ratD(j,:),1);
+                slps(j) = p(1)*100; % convert to % relative to the median / yr
             end
+            hf = figure; ha = axes(hf);
+            plot(ha,1./f,slps,'k'); 
+            ha.Title.String = ['relative power increase with period for lat bin ',num2str(i),' of ',num2str(length(lat))];
+            ha.XLabel.String = 'Period (s)';
+            ha.YLabel.String = '% relative to median / yr increase';
+            savefig([c_output,'plots/tall_l',num2str(i),'_increase'],hf.Number,'pdf');
+            close(hf);
         end
     end
+    t = newT;
     D = newD;  % update
 end
 
