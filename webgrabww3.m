@@ -18,14 +18,17 @@ delete(gcp('nocreate'))
 
 %% settings
 httpurl1 = 'https://data-ww3.ifremer.fr/PROJECT/CCI/RUNS/GLOB-30M/'; % first part of path
-ftimes = datetime(1995,12,1):calmonths(1):datetime(2024,12,1);
+ftimes = datetime(1991,1,1):calmonths(1):datetime(2024,12,1);
+%ftimes = [
+    % datetime(2006,1,1);
+    % ];
 %year_range = 1995:2024;
 %year_range = 2021:2023;
 httpurl2 = '/FIELD_NC/'; % second part of path
 ftmp1 = 'CCI_WW3-GLOB-30M'; % first part of filename
-varname = 'ef'; % ef or p2l
+varname = 'p2l'; % ef or p2l
 %c_out_nc = '/Users/tl7869/Downloads/WW3_2021_23/test_ef/'; % where to save nc files
-c_out_nc = '/Volumes/WW3/EF/'; %directory to save nc files
+c_out_nc = '/Volumes/WW3/P2L/'; %directory to save nc files
 
 %% loop over files and save
 parpool(4);
