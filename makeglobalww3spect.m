@@ -16,9 +16,9 @@ clc
 
 %% settings
 user_str = '/Users/thomaslee/';
-c_output = [user_str,'Downloads/WW3_GLOB_SPECT/NS/']; % output for .mat spectra 
+c_output = [user_str,'Downloads/WW3_GLOB_SPECT/GLOB/']; % output for .mat spectra 
 c_input = [user_str,'Downloads/WW3_OUT_NEW_EF/']; %readww3.m output dir with mat
-latstep = 90; % in degrees, otherwise NaN for default value from input
+latstep = 0; % in degrees, otherwise NaN for default value from input
 twindow = 0; % 0 for all into one, NaN for default, otherwise a datenum
 makeplots = true; % make psd pdf heatmap for each spectra
 usepercentile = NaN; % NaN to use average, otherwise 0-100
@@ -194,4 +194,4 @@ if ~isnan(twindow)
 end
 
 %% save data
-save([c_output,'spectras'],'D','lat','f','t','-mat','-v7.3');
+save([c_output,'spectras.mat'],'D','lat','f','t','-mat','-v7.3');
