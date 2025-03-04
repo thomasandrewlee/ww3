@@ -15,20 +15,12 @@ clear all
 clc
 
 %% settings
-<<<<<<< HEAD
 user_str = '/Users/tl7869/';
 c_output = [user_str,'Downloads/WW3_GLOB_SPECT/NSTYEAR/']; % output for .mat spectra 
 c_input = [user_str,'Desktop/WW3_OUT_NEW_EF/']; %readww3.m output dir with mat
 latstep = 90; % in degrees, otherwise NaN for default value from input
 %twindow = 0; % 0 for all into one, NaN for default, otherwise a datenum
 twindow = datenum(1,0,0); % 0 for all into one, NaN for default, otherwise a datenum
-=======
-user_str = '/Users/thomaslee/';
-c_output = [user_str,'Downloads/WW3_GLOB_SPECT/GLOB/']; % output for .mat spectra 
-c_input = [user_str,'Downloads/WW3_OUT_NEW_EF/']; %readww3.m output dir with mat
-latstep = 0; % in degrees, otherwise NaN for default value from input
-twindow = 0; % 0 for all into one, NaN for default, otherwise a datenum
->>>>>>> d125239d1d1516babf7eca6c2a6f8e675cb330d3
 makeplots = true; % make psd pdf heatmap for each spectra
 usepercentile = NaN; % NaN to use average, otherwise 0-100
 flatearth = false; % use a flat earth assumption (don't correct for curvature)
