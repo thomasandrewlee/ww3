@@ -239,6 +239,7 @@ end
 
 %% make a lat vs freq plot if data is there
 if length(lat)>1
+    % plot lat dependent stuff
     hf = figure;
     ha = axes(hf);
     imagesc(1 ./f,lat,fliplr(squeeze(newD)));
@@ -261,6 +262,44 @@ if length(lat)>1
     title('Period Variation');
     bookfonts_TNR;
     exportgraphics(hf,[c_output,'plots/latfreqlines.eps'],'ContentType','vector','BackgroundColor','none');
+
+    % plot the lat dependent stuff on a linear scale
+    hf = figure;
+    ha = axes(hf);
+    imagesc(1 ./f,lat,fliplr(10.^(squeeze(newD)/10)));
+    ha.YDir = 'normal';
+    xlabel('Period (s)'); ylabel('Latitude');
+    title('Latitudinal Variation of WW3 Spectra');
+    cb = colorbar(); cb.Label.String = 'Wave Height Power';
+    bookfonts_TNR;
+    exportgraphics(hf,[c_output,'plots/latfreqmaplin.eps'],'ContentType','vector','BackgroundColor','none');
+    
+    hf = figure; ha = axes(hf);
+    subplot(2,1,1);
+    plot(lat,mean(10.^(squeeze(newD)/10),2,'omitnan'),'k-','LineWidth',1.5);
+    xlabel('Latitude'); ylabel('Power');
+    title('Latitudinal Variation');
+    bookfonts_TNR;
+    subplot(2,1,2);
+    plot(1 ./f,mean(10.^(squeeze(newD)/10),1,'omitnan'),'k-','LineWidth',1.5);
+    xlabel('Period (s)'); ylabel('Power');
+    title('Period Variation');
+    bookfonts_TNR;
+    exportgraphics(hf,[c_output,'plots/latfreqlineslin.eps'],'ContentType','vector','BackgroundColor','none');
+
+    % plot the lat dependent stuff with summing instead of averaging
+    hf = figure; ha = axes(hf);
+    subplot(2,1,1);
+    plot(lat,sum(10.^(squeeze(newD)/10),2,'omitnan'),'k-','LineWidth',1.5);
+    xlabel('Latitude'); ylabel('Power');
+    title('Latitudinal Variation');
+    bookfonts_TNR;
+    subplot(2,1,2);
+    plot(1 ./f,sum(10.^(squeeze(newD)/10),1,'omitnan'),'k-','LineWidth',1.5);
+    xlabel('Period (s)'); ylabel('Power');
+    title('Period Variation');
+    bookfonts_TNR;
+    exportgraphics(hf,[c_output,'plots/latfreqlineslinsum.eps'],'ContentType','vector','BackgroundColor','none');
 end
 
 %% save data
