@@ -15,10 +15,10 @@ clear all
 clc
 
 %% settings
-user_str = '/Users/thomaslee/';
-c_output = [user_str,'Downloads/WW3_GLOB_SPECT/GLOB/']; % output for .mat spectra 
+user_str = '/Users/tl7869/';
+c_output = [user_str,'Downloads/WW3_GLOB_SPECT/LATBIN100/']; % output for .mat spectra 
 c_input = [user_str,'Desktop/WW3_OUT_NEW_EF/']; %readww3.m output dir with mat
-latstep = 0; % in degrees, otherwise NaN for default value from input
+latstep = 5; % in degrees, otherwise NaN for default value from input
 twindow = 0; % 0 for all into one, NaN for default, otherwise a datenum
 %twindow = datenum(1,0,0); % 0 for all into one, NaN for default, otherwise a datenum
 makeplots = true; % make psd pdf heatmap for each spectra
@@ -127,7 +127,7 @@ if ~isnan(twindow)
                 newD(:,i,:,:) = 10*log10(mean(10.^(D(:,i,:,:)/10),4,"omitnan"));
             end
             if i == size(D,2) % final update
-                t = mean(t,"omitnan");
+                newt = mean(t,"omitnan");
             end
             % make plot for that spectra
             if makeplots
@@ -235,6 +235,32 @@ if ~isnan(twindow)
     end
     t = newt;
     D = newD;  % update
+end
+
+%% make a lat vs freq plot if data is there
+if length(lat)>1
+    hf = figure;
+    ha = axes(hf);
+    imagesc(1 ./f,lat,fliplr(squeeze(newD)));
+    ha.YDir = 'normal';
+    xlabel('Period (s)'); ylabel('Latitude');
+    title('Latitudinal Variation of WW3 Spectra');
+    cb = colorbar(); cb.Label.String = 'Wave Height Power (dB)';
+    bookfonts_TNR;
+    exportgraphics(hf,[c_output,'plots/latfreqmap.eps'],'ContentType','vector','BackgroundColor','none');
+    
+    hf = figure; ha = axes(hf);
+    subplot(2,1,1);
+    plot(lat,mean(squeeze(newD),2,'omitnan'),'k-','LineWidth',1.5);
+    xlabel('Latitude'); ylabel('Power (dB)');
+    title('Latitudinal Variation');
+    bookfonts_TNR;
+    subplot(2,1,2);
+    plot(1 ./f,mean(squeeze(newD),1,'omitnan'),'k-','LineWidth',1.5);
+    xlabel('Period (s)'); ylabel('Power (dB)');
+    title('Period Variation');
+    bookfonts_TNR;
+    exportgraphics(hf,[c_output,'plots/latfreqlines.eps'],'ContentType','vector','BackgroundColor','none');
 end
 
 %% save data
