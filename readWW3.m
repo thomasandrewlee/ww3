@@ -22,30 +22,31 @@ user_str = '/Users/tl7869/';
 %     'GLOBAL05_2021_T700_REF102040/']; % ww3 net cdf directory
 % c_data_in = [user_str,'Downloads/WW3_2021_23/new/']; % ww3 net cdf directory (new version 20240212)
 %c_data_in = [user_str,'Downloads/WW3_2021_23/test_ef/']; % ww3 net cdf directory (new version 20240212)
-c_data_in = ['/Volumes/WW3/EF/']; % ww3 net cdf directory (new version 20240212)
-startfile = ['CCI_WW3-GLOB-30M_200601_ef.nc']; % file to start with (going alphabetically)
-c_data_out = [user_str,'Desktop/WW3_OUT_NEW_EF/']; % mat directory
+c_data_in = ['/Volumes/WW3/P2L/']; % ww3 net cdf directory (new version 20240212)
+%startfile = ['CCI_WW3-GLOB-30M_200601_ef.nc']; % file to start with (going alphabetically) (empty to ignore)
+startfile = ['CCI_WW3-GLOB-30M_202101_p2l.nc'];
+c_data_out = [user_str,'Desktop/WW3_OUT_MED_P2L/']; % mat directory
 % varofint = 'p2l'; % p2l or ef, if ef, no bathymetric correction is to be made, as everything is surface
-% corrbath = true; % correct bathymetry
-varofint = 'ef';
-corrbath = false;
+varofint = 'p2l';
+corrbath = true;
 depth = NaN;
 % depth = 1500; % in m; make NaN to use bathymetry
 c_bathy = [user_str,'Research/GEBCO_Bathymetry/gebco_2024/GEBCO_2024.nc'];
     % this is a ncdf file from gebco
+bathydecfactor = 10; % GEBCO is originally 86400*43200 for globe
 % for referencing only a certain area
-% minlat = 34.8; % in degrees, leave as NaN to use global
-minlat = NaN;
+minlat = 34.8; % in degrees, leave as NaN to use global
+%minlat = NaN;
 minlon = -5.3;
 maxlat = 44.9;
 maxlon = 12.5;
 stplat = NaN; % bin step size in deg for latitude, make NaN to leave default
-stplon = 360; % same for longitude
+stplon = NaN; % same for longitude
 % for time sampling
-stime = datenum(1990,1,1); % start time cutoff (set to NaN to ignore)
-etime = datenum(2030,1,1); % end time cutoff
-dtime = datenum(0,0,1); % time steps; make NaN to use default
-% dtime = NaN;
+stime = datenum(2021,1,1); % start time cutoff (set to NaN to ignore)
+etime = datenum(2026,1,1); % end time cutoff
+%dtime = datenum(0,0,1); % time steps; make NaN to use default
+dtime = NaN;
 % energy and units handling (relevant only for p2l)
 flatearth = false; % need this for properly characterizing energy on earth, 
                     % not for small patch or non SPECFEM things or plotting
@@ -191,7 +192,21 @@ if corrbath
         % get data
         blat = ncread(c_bathy,'lat');
         blon = ncread(c_bathy,'lon'); 
-        bathy0 = ncread(c_bathy,varofint);
+        bathy0 = ncread(c_bathy,'elevation');
+        % filter down to one area
+        if sum(isnan([minlat,minlon,maxlat,maxlon]))==0
+            bloni = find((minlon <= blon) & (blon <= maxlon));
+            blati = find((minlat <= blat) & (blat <= maxlat));
+            blat = blat(blati); blon = blon(bloni);
+            bathy0 = bathy0(bloni,blati);
+        end
+        % decimate
+        if bathydecfactor>1
+            blati = round(linspace(1,length(blat),round(length(blat)/bathydecfactor)));
+            bloni = round(linspace(1,length(blon),round(length(blon)/bathydecfactor)));
+            blat = blat(blati); blon = blon(bloni);
+            bathy0 = bathy0(bloni,blati);
+        end
         % mesh
         [Mblat,Mblon] = meshgrid(blat,blon);
     end
