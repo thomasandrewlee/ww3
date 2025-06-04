@@ -22,12 +22,12 @@ user_str = '/Users/tl7869/';
 %     'GLOBAL05_2021_T700_REF102040/']; % ww3 net cdf directory
 % c_data_in = [user_str,'Downloads/WW3_2021_23/new/']; % ww3 net cdf directory (new version 20240212)
 %c_data_in = [user_str,'Downloads/WW3_2021_23/test_ef/']; % ww3 net cdf directory (new version 20240212)
-c_data_in = ['/Volumes/WW3/P2L/']; % ww3 net cdf directory (new version 20240212)
+c_data_in = ['/Volumes/WW3/EF/']; % ww3 net cdf directory (new version 20240212)
 %startfile = ['CCI_WW3-GLOB-30M_200601_ef.nc']; % file to start with (going alphabetically) (empty to ignore)
-startfile = ['CCI_WW3-GLOB-30M_202101_p2l.nc'];
-c_data_out = [user_str,'Desktop/WW3_OUT_MED_P2L/']; % mat directory
+startfile = ['CCI_WW3-GLOB-30M_202101_ef.nc'];
+c_data_out = [user_str,'Desktop/WW3_OUT_MED_EF/']; % mat directory
 % varofint = 'p2l'; % p2l or ef, if ef, no bathymetric correction is to be made, as everything is surface
-varofint = 'p2l';
+varofint = 'ef';
 corrbath = true;
 depth = NaN;
 % depth = 1500; % in m; make NaN to use bathymetry
@@ -54,9 +54,10 @@ outputtype = 'presspsd'; % 'forcepsd' 'presspsd' or 'press'; this is ignored for
 unitoverride = true; % set this true to ignore the output units and assume its log10(Pa2 m2 s + 1e-12)
 dbout = true; % set true to output the data in decibels
 % plotting settings
-plotstep = 1; % in units of dtime
-makeanim = false; 
-animfreq = [0.1,0.2,0.3,0.5,1];
+plotstep = 6; % in units of dtime
+makeanim = true; 
+%animfreq = [0.1,0.2,0.3,0.5,1];
+animfreq = [0.1,0.2,0.3];
 
 %% load coast data
 % load coast
@@ -444,6 +445,8 @@ for i = 1:length(files)
                 % interpolate over lat and lon
                 [Mlat,Mlon] = meshgrid(lat,lon);
                 bathy = interp2(Mblat,Mblon,double(bathy0),Mlat,Mlon);
+                % flip it
+                bathy = -bathy;
                 % check with 
                 % surf(Mlon,Mlat,bathy,'EdgeColor','none')
             end
@@ -479,7 +482,7 @@ for i = 1:length(files)
                     title(['Depth Correction @',num2str(f(ifreq)),'Hz']);
                     colorbar;
                     set(gca,'YDir','normal');
-                    savefig([c_data_out,'depthrespmaps/',num2str(animfreq(ianimfreq)),'Hz/'],gcf().Number,'pdf');
+                    savefig([c_data_out,'depthrespmaps/',num2str(animfreq(ianimfreq)),'Hz'],gcf().Number,'pdf');
                     close gcf
                 end
             end
@@ -505,6 +508,7 @@ for i = 1:length(files)
                     [~,ifreq] = min(abs(f-animfreq(ianimfreq))); 
                     figure;
                     imagesc(lon,lat,D(:,:,ifreq,itime)');
+                    clim([min(D(:,:,ifreq,itime)',[],"all"), prctile(D(:,:,ifreq,itime)',90,"all")]);
                     colorbar;
                     xlimtmp = get(gca,'XLim'); ylimtmp = get(gca,'YLim');
                     set(gca,'YDir','normal');
