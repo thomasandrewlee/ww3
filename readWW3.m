@@ -24,29 +24,34 @@ user_str = '/Users/tl7869/';
 %c_data_in = [user_str,'Downloads/WW3_2021_23/test_ef/']; % ww3 net cdf directory (new version 20240212)
 c_data_in = ['/Volumes/WW3/EF/']; % ww3 net cdf directory (new version 20240212)
 %startfile = ['CCI_WW3-GLOB-30M_200601_ef.nc']; % file to start with (going alphabetically) (empty to ignore)
-startfile = ['CCI_WW3-GLOB-30M_202101_ef.nc'];
-c_data_out = [user_str,'Desktop/WW3_OUT_MED_EF/']; % mat directory
+%startfile = ['CCI_WW3-GLOB-30M_201209_ef.nc'];
+startfile = [];
+c_data_out = [user_str,'Desktop/WW3_OUT_NATL_EF/']; % mat directory
 % varofint = 'p2l'; % p2l or ef, if ef, no bathymetric correction is to be made, as everything is surface
 varofint = 'ef';
-corrbath = true;
-depth = NaN;
+corrbath = false; % only for secondary correction (e.g., P2L)
+depth = NaN; % only if corrbath
 % depth = 1500; % in m; make NaN to use bathymetry
 c_bathy = [user_str,'Research/GEBCO_Bathymetry/gebco_2024/GEBCO_2024.nc'];
     % this is a ncdf file from gebco
-bathydecfactor = 10; % GEBCO is originally 86400*43200 for globe
-% for referencing only a certain area
-minlat = 34.8; % in degrees, leave as NaN to use global
-%minlat = NaN;
-minlon = -5.3;
-maxlat = 44.9;
-maxlon = 12.5;
+bathydecfactor = 120; % GEBCO is originally 86400*43200 for globe
+% % for referencing only a certain area
+% minlat = 34.8; % in degrees, leave as NaN to use global (this for med)
+% %minlat = NaN;
+% minlon = -5.3;
+% maxlat = 44.9;
+% maxlon = 12.5;
+minlat = 10.196676; % this for north atlantic (http://bboxfinder.com/#0.000000,0.000000,0.000000,0.000000)
+minlon = -84.232864;
+maxlat = 76.624302;
+maxlon = 30.518646;
 stplat = NaN; % bin step size in deg for latitude, make NaN to leave default
 stplon = NaN; % same for longitude
 % for time sampling
-stime = datenum(2021,1,1); % start time cutoff (set to NaN to ignore)
+stime = datenum(1988,1,1); % start time cutoff (set to NaN to ignore)
 etime = datenum(2026,1,1); % end time cutoff
-%dtime = datenum(0,0,1); % time steps; make NaN to use default
-dtime = NaN;
+dtime = datenum(0,0,1); % time steps; make NaN to use default
+%dtime = NaN;
 % energy and units handling (relevant only for p2l)
 flatearth = false; % need this for properly characterizing energy on earth, 
                     % not for small patch or non SPECFEM things or plotting
@@ -54,8 +59,8 @@ outputtype = 'presspsd'; % 'forcepsd' 'presspsd' or 'press'; this is ignored for
 unitoverride = true; % set this true to ignore the output units and assume its log10(Pa2 m2 s + 1e-12)
 dbout = true; % set true to output the data in decibels
 % plotting settings
-plotstep = 6; % in units of dtime
-makeanim = true; 
+plotstep = 7; % in units of dtime
+makeanim = false; 
 %animfreq = [0.1,0.2,0.3,0.5,1];
 animfreq = [0.1,0.2,0.3];
 
