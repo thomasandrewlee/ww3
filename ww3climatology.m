@@ -12,3 +12,11 @@
 %% settings
 
 %% data read
+
+%% reprocess time by doy
+
+%% bin by year segments
+
+%% plot power
+
+%% plot std
