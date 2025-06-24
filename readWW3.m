@@ -63,6 +63,7 @@ plotstep = 7; % in units of dtime
 makeanim = false; 
 %animfreq = [0.1,0.2,0.3,0.5,1];
 animfreq = [0.1,0.2,0.3];
+animcbouds = [-110,-10]; % empty to use default, otherwise use something
 
 %% load coast data
 % load coast
@@ -513,7 +514,11 @@ for i = 1:length(files)
                     [~,ifreq] = min(abs(f-animfreq(ianimfreq))); 
                     figure;
                     imagesc(lon,lat,D(:,:,ifreq,itime)');
-                    clim([min(D(:,:,ifreq,itime)',[],"all"), prctile(D(:,:,ifreq,itime)',90,"all")]);
+                    if ~isempty(animcbounds)
+                        clim(animcbounds);
+                    else
+                        clim([min(D(:,:,ifreq,itime)',[],"all"), prctile(D(:,:,ifreq,itime)',90,"all")]);
+                    end
                     colorbar;
                     xlimtmp = get(gca,'XLim'); ylimtmp = get(gca,'YLim');
                     set(gca,'YDir','normal');

@@ -15,7 +15,10 @@ clc
 %% settings
 usr_str = '/Users/tl7869/';
 % data source
-c_datain = [usr_str,'Desktop/WW3_OUT_MED_P2L/'];
+%c_datain = [usr_str,'Desktop/WW3_OUT_MED_P2L/'];
+c_datain = [usr_str,'Downloads/WW3_OUT_MED_P2L/'];
+%data output
+c_dataout = [usr_str,'Desktop/WW3Seasons/'];
 % map bounds (adjust these to stay in memory)
 usedefaultbounds = false;
 latmin = 35;
@@ -31,6 +34,11 @@ twindowstp = 1; % step length (in days)
 % plotting options
 fixcbounds = true;
 c_coastmap = []; % coastline data location
+
+%% check output
+if ~isfolder(c_dataout)
+    mkdir(c_dataout);
+end
 
 %% data read
 % initialize lat and lon vectors
@@ -57,9 +65,10 @@ files = files(midx);
 % loop over files
 for i = 1:length(files)
     % read file
+    load([files(i).folder,'/',files(i).name]);
     % interpolate if not using bounds
     if usedefaultbounds 
-        % if the first time, make lat and lon
+        % if the first time, make lat and lon from variables
         if i==1
             lat = 
             lon = 
