@@ -23,11 +23,11 @@ c_dataout = [usr_str,'Desktop/WW3Seasons/'];
 % map bounds (adjust these to stay in memory)
 usedefaultbounds = false;
 latmin = 35;
-latmax = 45;
-latstp = 1;
+latmax = 44;
+latstp = 0.5;
 lonmin = -2; 
 lonmax = 11; 
-lonstp = 1;
+lonstp = 0.5;
 % time steps and bounds for doy
 twindowlen = 5; % length (in days)
 twindowovp = 2; % overlap (in days)
@@ -46,8 +46,12 @@ end
 if ~usedefaultbounds
     LAT = latmin:latstp:latmax; 
     LON = lonmin:lonstp:lonmax;
-    DAT = nan(length(lat),length(lon));
+    % meshgrid version
+    [MLON,MLAT] = meshgrid(LAT,LON);
 end
+
+% intialize data vector
+DAT = [];
 
 % intialize time vector
 TME = [];
@@ -66,26 +70,47 @@ files = files(midx);
 % loop over files
 for i = 1:length(files)
     % read file
-    load([files(i).folder,'/',files(i).name]);
+    disp([files(i).folder,'/',files(i).name]);
+    whos("-file",[files(i).folder,'/',files(i).name])
+    load([files(i).folder,'/',files(i).name]); % should load lat lon D t f
     % interpolate if not using bounds
     if usedefaultbounds 
         % if the first time, make lat and lon from variables
         if i==1
             LAT = lat;
             LON = lon;
+            FRQ = f;
         end
 
         % add time
-        TME = [TME; t];
+        TME = [TME; t]; % t is datenum
 
         % add data
         DAT = cat(4,DAT,D);
 
-    else % do interpolation on lat and lon
-        
+    else % do interpolation on lat and lons
+        % if the first time, get f
+        if i==1
+            FRQ = f;
+        end
+
+        % setup temporary D
+        Dint = nan(length(LON),length(LAT),length(f),length(t));
+
+        % interpolate onto DAT size
+        for j = 1:length(t)
+            for k = 1:length(f)
+                Dint(:,:,k,j) = interp2(lon, lat, squeeze(D(:,:,k,j))', MLON, MLAT);
+            end
+        end
+
+        % add DAT
+        DAT = cat(4,DAT,Dint);
+
+        % add time
+        TME = [TME; t]; % t is datenum
 
     end
-
 end
 
 %% reprocess time by doy
