@@ -8,15 +8,86 @@
 %
 
 %% initialize
+close all
+clear all
+clc
 
 %% settings
+usr_str = '/Users/tl7869/';
+% data source
+c_datain = [usr_str,'Desktop/WW3_OUT_MED_P2L/'];
+% map bounds (adjust these to stay in memory)
+usedefaultbounds = false;
+latmin = 35;
+latmax = 45;
+latstp = 1;
+lonmin = -2; 
+lonmax = 11; 
+lonstp = 1;
+% time steps and bounds for doy
+twindowlen = 5; % length (in days)
+twindowovp = 2; % overlap (in days)
+twindowstp = 1; % step length (in days)
+% plotting options
+fixcbounds = true;
+c_coastmap = []; % coastline data location
 
 %% data read
+% initialize lat and lon vectors
+if ~usedefaultbounds
+    lat = latmin:latstp:latmax; 
+    lon = lonmin:lonstp:lonmax;
+    D = nan(length(lat),legnth(lon));
+end
+
+% intialize time vector
+time = [];
+
+% get data files
+files = dir(c_datain);
+
+% filter down to those longer than 4 characters
+midx = find(cellfun(@length,{files.name}));
+files = files(midx);
+
+% filter down to mat files
+midx = find(cellfun(@(c) strcmpi(c(end-3:end),'.mat'),{files.name}));
+files = files(midx);
+
+% loop over files
+for i = 1:length(files)
+    % read file
+    % interpolate if not using bounds
+    if usedefaultbounds 
+        % if the first time, make lat and lon
+        if i==1
+            lat = 
+            lon = 
+            D = nan(length(lat),length(lon));
+        end
+
+        % add time
+        time = [time ]
+
+        % add data
+
+    else % do interpolation on lat and lon
+
+    end
+
+end
 
 %% reprocess time by doy
+% get new time
+tdoy = rem()
 
-%% bin by year segments
+%% bin by year segments within spatial bins
+% find window centers
+wndctr = 
+% find window starts
+wndstr = 
 
-%% plot power
+%% plot power as maps
+subplot(N,M,1) % make grid of plots?
 
 %% plot std
