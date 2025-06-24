@@ -13,7 +13,8 @@ clear all
 clc
 
 %% settings
-usr_str = '/Users/tl7869/';
+% usr_str = '/Users/tl7869/';
+usr_str = '/Users/thomaslee/';
 % data source
 %c_datain = [usr_str,'Desktop/WW3_OUT_MED_P2L/'];
 c_datain = [usr_str,'Downloads/WW3_OUT_MED_P2L/'];
@@ -43,19 +44,19 @@ end
 %% data read
 % initialize lat and lon vectors
 if ~usedefaultbounds
-    lat = latmin:latstp:latmax; 
-    lon = lonmin:lonstp:lonmax;
-    D = nan(length(lat),legnth(lon));
+    LAT = latmin:latstp:latmax; 
+    LON = lonmin:lonstp:lonmax;
+    DAT = nan(length(lat),length(lon));
 end
 
 % intialize time vector
-time = [];
+TME = [];
 
-% get data files
+% get directory contents
 files = dir(c_datain);
 
 % filter down to those longer than 4 characters
-midx = find(cellfun(@length,{files.name}));
+midx = find(cellfun(@length,{files.name})>=4);
 files = files(midx);
 
 % filter down to mat files
@@ -70,17 +71,18 @@ for i = 1:length(files)
     if usedefaultbounds 
         % if the first time, make lat and lon from variables
         if i==1
-            lat = 
-            lon = 
-            D = nan(length(lat),length(lon));
+            LAT = lat;
+            LON = lon;
         end
 
         % add time
-        time = [time ]
+        TME = [TME; t];
 
         % add data
+        DAT = cat(4,DAT,D);
 
     else % do interpolation on lat and lon
+        
 
     end
 
