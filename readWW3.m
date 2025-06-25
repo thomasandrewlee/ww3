@@ -32,6 +32,7 @@ varofint = 'ef';
 corrbath = false; % only for secondary correction (e.g., P2L)
 depth = NaN; % only if corrbath
 % depth = 1500; % in m; make NaN to use bathymetry
+observerdepth = NaN; % make NaN to use seafloor, otherwise set observation depth
 c_bathy = [user_str,'Research/GEBCO_Bathymetry/gebco_2024/GEBCO_2024.nc'];
     % this is a ncdf file from gebco
 bathydecfactor = 120; % GEBCO is originally 86400*43200 for globe
@@ -456,18 +457,33 @@ for i = 1:length(files)
                 % check with 
                 % surf(Mlon,Mlat,bathy,'EdgeColor','none')
             end
-            % apply depth correction from (Longuet-Higgins, 1950) (over freq)
-            for j = 1:length(f)
-                % get coefficients at the right frequency and ocean depth
-                sig=2*pi*f(j);
-                omega = 2.*sig;                           % omega: seismic angular freq
-                xh=omega.*bathy./betas;      % omega_s*h/beta
-                c1h = interp1(xc1,yc1,xh,'linear');
-                c2h = interp1(xc2,yc2,xh,'linear');
-                c3h = interp1(xc3,yc3,xh,'linear');
-                c4h = interp1(xc4,yc4,xh,'linear');
-                % root main squared coefficients
-                cc(:,:,j)=sqrt(c1h.^2+c2h.^2+c3h.^2+c4h.^2); 
+            % get coefficients at the right frequency and ocean depth
+            sig=2*pi*f(j);
+            omega = 2.*sig;                           % omega: seismic angular freq
+            % correct
+            if ~isnan(observerdepth)
+                % apply correction from Longuet-Higgins (eq 176) based on
+                % second order compression wave displacement at depth (but not seafloor)
+                c = 1400; % acoustic speed of water (m/s)
+                h = bathy;% depth of seafloor from bathy in m
+                z = observerdepth; %m
+                cc(:,:,j) = -omega.*cos(2.*omega.*(z.-h)./c)./cos(2.*omega.*h./c) % this modified from Eq176
+                % sin and cos switched since pressure varies as a 90deg phase
+                % shift from displacement, but this isn't necessary as the
+                % last part of the expression with phase and time
+                % dependence is dropped to leave only the constant
+            else
+                % apply depth correction from (Longuet-Higgins, 1950) (over
+                % freq) for the seafloor
+                for j = 1:length(f)
+                    xh=omega.*bathy./betas;      % omega_s*h/beta
+                    c1h = interp1(xc1,yc1,xh,'linear');
+                    c2h = interp1(xc2,yc2,xh,'linear');
+                    c3h = interp1(xc3,yc3,xh,'linear');
+                    c4h = interp1(xc4,yc4,xh,'linear');
+                    % root main squared coefficients
+                    cc(:,:,j)=sqrt(c1h.^2+c2h.^2+c3h.^2+c4h.^2); 
+                end
             end
             % plot depth correction
             figure;
