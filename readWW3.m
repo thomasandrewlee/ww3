@@ -26,10 +26,10 @@ c_data_in = ['/Volumes/WW3/P2L/']; % ww3 net cdf directory (new version 20240212
 %startfile = ['CCI_WW3-GLOB-30M_200601_ef.nc']; % file to start with (going alphabetically) (empty to ignore)
 %startfile = ['CCI_WW3-GLOB-30M_201209_ef.nc'];
 startfile = [];
-c_data_out = [user_str,'Desktop/WW3_OUT_MED_P2L/']; % mat directory
+c_data_out = [user_str,'Desktop/WW3_OUT_MED_P2L_SEAFLOOR/']; % mat directory
 % varofint = 'p2l'; % p2l or ef, if ef, no bathymetric correction is to be made, as everything is surface
-varofint = 'ef';
-corrbath = false; % only for secondary correction (e.g., P2L)
+varofint = 'p2l';
+corrbath = true; % only for secondary correction (e.g., P2L)
 depth = NaN; % only if corrbath
 % depth = 1500; % in m; make NaN to use bathymetry
 observerdepth = NaN; % make NaN to use seafloor, otherwise set observation depth
@@ -37,15 +37,15 @@ c_bathy = [user_str,'Research/GEBCO_Bathymetry/gebco_2024/GEBCO_2024.nc'];
     % this is a ncdf file from gebco
 bathydecfactor = 120; % GEBCO is originally 86400*43200 for globe
 % % for referencing only a certain area
-% minlat = 34.8; % in degrees, leave as NaN to use global (this for med)
-% %minlat = NaN;
-% minlon = -5.3;
-% maxlat = 44.9;
-% maxlon = 12.5;
-minlat = 10.196676; % this for north atlantic (http://bboxfinder.com/#0.000000,0.000000,0.000000,0.000000)
-minlon = -84.232864;
-maxlat = 76.624302;
-maxlon = 30.518646;
+% minlat = NaN;
+minlat = 34.8; % in degrees, leave as NaN to use global (this for med)
+minlon = -5.3;
+maxlat = 44.9;
+maxlon = 12.5;
+% minlat = 10.196676; % this for north atlantic (http://bboxfinder.com/#0.000000,0.000000,0.000000,0.000000)
+% minlon = -84.232864;
+% maxlat = 76.624302;
+% maxlon = 30.518646;
 stplat = NaN; % bin step size in deg for latitude, make NaN to leave default
 stplon = NaN; % same for longitude
 % for time sampling
@@ -66,6 +66,11 @@ makeanim = false;
 %animfreq = [0.1,0.2,0.3,0.5,1];
 animfreq = [0.1,0.2,0.3];
 animcbouds = [-110,-10]; % empty to use default, otherwise use something
+
+%% check output
+if ~isfolder(c_data_out)
+    mkdir(c_data_out)
+end
 
 %% load coast data
 % load coast
@@ -213,7 +218,7 @@ if corrbath
         if bathymap
             figure; ha = axes;
             imagesc(blon,blat,bathy0');
-            ha.Dir = 'normal';
+            ha.YDir = 'normal';
             colorbar();
             title('Bathymetry');
             savefig([c_data_out,'bathymap'],gcf().Number,'pdf');
@@ -478,7 +483,7 @@ for i = 1:length(files)
                     c = 1400; % acoustic speed of water (m/s)
                     h = bathy;% depth of seafloor from bathy in m
                     z = observerdepth; %m
-                    cc(:,:,j) = -omega.*cos(2.*omega.*(z.-h)./c)./cos(2.*omega.*h./c) % this modified from Eq176
+                    cc(:,:,j) = -omega.*cos(2.*omega.*(z-h)./c)./cos(2.*omega.*h./c); % this modified from Eq176
                     % sin and cos switched since pressure varies as a 90deg phase
                     % shift from displacement, but this isn't necessary as the
                     % last part of the expression with phase and time
