@@ -38,7 +38,7 @@ fixcbounds = true;
 c_coastmap = [usr_str,'Research/10m_coastline/coast.mat']; % coastline data location
 makeanim = true; % animate seasonal progression with time for plotfrq
 animstep = 5; % multiple of twindowstp
-plotfrq = [0.1,0.2,0.3]; % frequencies to make plots at
+plotfrq = [0.1,0.2,0.3,0.5]; % frequencies to make plots at
 plotdoy = [79,171,265,355]; % doy to make plots at
     % march 20 (79, spring equinox)
     % june 20 (171, summer solstice)
@@ -480,3 +480,8 @@ savefig([c_dataout,'lines_time_noseason'],hf9.Number,'pdf')
 
 
 %% write out the data
+save([c_dataout,'data.mat'], ...
+    'FRQ','plotfrq', ...
+    'TME','DOY', ...
+    'SPECTDAT','SPECTDOYDAT', ...
+    'DOYDAT','FDAT','FDAT2','FDATDOY','-v7.3');
