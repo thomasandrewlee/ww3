@@ -528,7 +528,7 @@ for i = 1:length(files)
             title('Depth Correction with Frequency');
             xlabel('Frequency (Hz)');
             legend(ha,[num2str(bathplot');"Average"]);
-            bookfonts_TNR(8)
+            bookfonts_TNR(8);
             savefig([c_data_out,'depthresp'],gcf().Number,'pdf');
             if isnan(depth) % plot maps
                 for ianimfreq = 1:length(animfreq) 
