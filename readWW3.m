@@ -24,8 +24,8 @@ user_str = '/Users/tl7869/';
 %c_data_in = [user_str,'Downloads/WW3_2021_23/test_ef/']; % ww3 net cdf directory (new version 20240212)
 c_data_in = ['/Volumes/WW3/P2L/']; % ww3 net cdf directory (new version 20240212)
 %startfile = ['CCI_WW3-GLOB-30M_200601_ef.nc']; % file to start with (going alphabetically) (empty to ignore)
-%startfile = ['CCI_WW3-GLOB-30M_201209_ef.nc'];
-startfile = [];
+startfile = ['CCI_WW3-GLOB-30M_202112_p2l.nc'];
+%startfile = [];
 c_data_out = [user_str,'Desktop/WW3_OUT_MED_P2L_SEAFLOOR/']; % mat directory
 % varofint = 'p2l'; % p2l or ef, if ef, no bathymetric correction is to be made, as everything is surface
 varofint = 'p2l';
@@ -506,8 +506,8 @@ for i = 1:length(files)
                     % root main squared coefficients
                     cc(:,:,j)=sqrt(c1h.^2+c2h.^2+c3h.^2+c4h.^2); 
                     % do it for stepped bathy for plotting
-                    bathyplot = linspace(min(bathy,"all","omitnan"),...
-                        max(bathy,"all","omitnan"),10);
+                    bathyplot = linspace(min(bathy,[],"all","omitnan"),...
+                        max(bathy,[],"all","omitnan"),10);
                     xhp=omega.*bathyplot./betas;      % omega_s*h/beta
                     if max(xhp)<=min([xc1(end) xc2(end) xc3(end) xc4(end)])
                         c1h = interp1(xc1,yc1,xhp,'linear');
@@ -527,12 +527,12 @@ for i = 1:length(files)
             figure; ha=axes;
             hold(ha,'on');
             plot(f,ccplot);
-            [~,tmpi] = min(abs(bathy-mean(bathy,"all","omitnan")),"all","omitnan");
+            [~,tmpi] = min(abs(bathy-mean(bathy,"all","omitnan")),[],"all","omitnan");
             [loni,lati] = ind2sub(size(bathy),tmpi);
             plot(f,squeeze(cc(loni,lati,:)),'k','LineWidth',2);
             title('Depth Correction with Frequency');
             xlabel('Frequency (Hz)');
-            legend(ha,[num2str(bathplot');"Average"]);
+            legend(ha,[num2str(bathyplot');"Average"]);
             bookfonts_TNR(8);
             savefig([c_data_out,'depthresp'],gcf().Number,'pdf');
             if isnan(depth) % plot maps
