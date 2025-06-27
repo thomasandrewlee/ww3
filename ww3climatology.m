@@ -17,9 +17,9 @@ clc
 usr_str = '/Users/thomaslee/';
 % data source
 %c_datain = [usr_str,'Desktop/WW3_OUT_MED_P2L/'];
-c_datain = [usr_str,'Downloads/WW3_OUT_MED_P2L_SEAFLOOR/'];
+c_datain = [usr_str,'Downloads/WW3_OUT_MED_P2L_1500/'];
 %data output
-c_dataout = [usr_str,'Desktop/WW3Seasons_Seafloor/'];
+c_dataout = [usr_str,'Desktop/WW3Seasons_1500/'];
 % map bounds (adjust these to stay in memory)
 usedefaultbounds = true;
 latmin = 35;
@@ -415,14 +415,16 @@ hf6 = figure;
 % power (spatially averaged)
 hf6.Position = [1 1 1000 500];
 ha = subplot(2,1,1);
-imagesc(ha,TME,FRQ,SPECTDAT);
+tidx = find(sum(~isnan(SPECTDAT),1)>0);
+imagesc(ha,TME(tidx),FRQ,SPECTDAT(:,tidx));
 ha.YDir = 'normal';
 colorbar();
 title('Power');
 bookfonts_TNR(10);
 ha = subplot(2,1,2);
 % standard deviation (spatial)
-imagesc(ha,TME,FRQ,SPECTSTD);
+tidx = find(sum(~isnan(SPECTSTD),1)>0);
+imagesc(ha,TME(tidx),FRQ,SPECTSTD(:,tidx));
 ha.YDir = 'normal';
 colorbar();
 title('Standard Deviation of Power');
