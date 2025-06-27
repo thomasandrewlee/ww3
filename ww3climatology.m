@@ -17,9 +17,9 @@ clc
 usr_str = '/Users/thomaslee/';
 % data source
 %c_datain = [usr_str,'Desktop/WW3_OUT_MED_P2L/'];
-c_datain = [usr_str,'Downloads/WW3_OUT_MED_P2L/'];
+c_datain = [usr_str,'Downloads/WW3_OUT_MED_P2L_SEAFLOOR/'];
 %data output
-c_dataout = [usr_str,'Desktop/WW3Seasons/'];
+c_dataout = [usr_str,'Desktop/WW3Seasons_Seafloor/'];
 % map bounds (adjust these to stay in memory)
 usedefaultbounds = true;
 latmin = 35;
@@ -94,7 +94,20 @@ for i = 1:length(files)
         end
 
         % add time
-        TME = [TME; t]; % t is datenum
+        %TME = [TME; t]; % t is datenum
+        try
+           TME = [TME; t];
+        catch ME
+           if (strcmp(ME.identifier,'MATLAB:catenate:dimensionMismatch'))
+                disp(['Dimension mismatch occurred: First argument has dims [', ...
+                    num2str(size(A)),'] while second has dims [', ...
+                    num2str(size(B)),']']);
+                disp('Trying [ww3t t] instead of [ww3t; t]...');
+                TME = [TME t];
+                disp('Success!');
+           end
+           rethrow(ME)
+        end  
 
         % add data
         DAT = cat(4,DAT,D);
