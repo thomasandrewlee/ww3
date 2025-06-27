@@ -65,7 +65,7 @@ plotstep = 1; % in units of dtifilesme
 makeanim = true; 
 %animfreq = [0.1,0.2,0.3,0.5,1];
 animfreq = [0.1,0.2,0.3,0.5];
-animcbouds = [-110,-10]; % empty to use default, otherwise use something
+animcbounds = [-110,-10]; % empty to use default, otherwise use something
 
 %% check output
 if ~isfolder(c_data_out)
