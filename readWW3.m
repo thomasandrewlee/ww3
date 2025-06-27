@@ -220,6 +220,10 @@ if corrbath
             imagesc(blon,blat,bathy0');
             ha.YDir = 'normal';
             colorbar();
+            hold(ha,'on');
+            plot(clon,clat,'w');
+            xlim([min(blon),max(blon)]);
+            ylim([min(blat),max(blat)]);
             title('Bathymetry');
             savefig([c_data_out,'bathymap'],gcf().Number,'pdf');
         end
@@ -256,6 +260,7 @@ end
 % initialize text of bad files
 fileID = fopen([c_data_out,'badfiles.txt'],'w');
 %parfor i = 1:length(files)
+bathyanimplotsdone = false; % switch for making plots
 for i = 1:length(files)
     % get file name
     disp(['Getting File: ',files(i).folder,'/',files(i).name]);
@@ -483,16 +488,18 @@ for i = 1:length(files)
                     c = 1400; % acoustic speed of water (m/s)
                     h = bathy;% depth of seafloor from bathy in m
                     z = observerdepth; %m
-                    cc(:,:,j) = -omega.*cos(2.*omega.*(z-h)./c)./cos(2.*omega.*h./c); % this modified from Eq176
+                    cc(:,:,j) = abs(omega.*cos(2.*omega.*(z-h)./c)./cos(2.*omega.*h./c)); % this modified from Eq176
                     % sin and cos switched since pressure varies as a 90deg phase
                     % shift from displacement, but this isn't necessary as the
                     % last part of the expression with phase and time
                     % dependence is dropped to leave only the constant
                     % do it for stepped bathy for plotting
-                    bathyplot = linspace(min(bathy,[],"all","omitnan"),...
-                        max(bathy,[],"all","omitnan"),10);
-                    hp = bathyplot;
-                    ccplot(:,j) = -omega.*cos(2.*omega.*(z-hp)./c)./cos(2.*omega.*hp./c);
+                    if ~bathyanimplotsdone
+                        bathyplot = linspace(0,...
+                            max(bathy,[],"all","omitnan"),10);
+                        hp = bathyplot;
+                        ccplot(:,j) = abs(omega.*cos(2.*omega.*(z-hp)./c)./cos(2.*omega.*hp./c));
+                    end
                 else
                     % apply depth correction from (Longuet-Higgins, 1950) (over
                     % freq) for the seafloor
@@ -511,51 +518,74 @@ for i = 1:length(files)
                     % root main squared coefficients
                     cc(:,:,j)=sqrt(c1h.^2+c2h.^2+c3h.^2+c4h.^2); 
                     % do it for stepped bathy for plotting
-                    bathyplot = linspace(min(bathy,[],"all","omitnan"),...
-                        max(bathy,[],"all","omitnan"),10);
-                    xhp=omega.*bathyplot./betas;      % omega_s*h/beta
-                    if max(xhp)<=min([xc1(end) xc2(end) xc3(end) xc4(end)])
-                        c1h = interp1(xc1,yc1,xhp,'linear');
-                        c2h = interp1(xc2,yc2,xhp,'linear');
-                        c3h = interp1(xc3,yc3,xhp,'linear');
-                        c4h = interp1(xc4,yc4,xhp,'linear');
-                    else % extrapolation case
-                        c1h = interp1(xc1,yc1,xhp,'pchip','extrap');
-                        c2h = interp1(xc2,yc2,xhp,'pchip','extrap');
-                        c3h = interp1(xc3,yc3,xhp,'pchip','extrap');
-                        c4h = interp1(xc4,yc4,xhp,'pchip','extrap');
+                    if ~bathyanimplotsdone
+                        bathyplot = linspace(0,...
+                            max(bathy,[],"all","omitnan"),10);
+                        xhp=omega.*bathyplot./betas;      % omega_s*h/beta
+                        if max(xhp)<=min([xc1(end) xc2(end) xc3(end) xc4(end)])
+                            c1h = interp1(xc1,yc1,xhp,'linear');
+                            c2h = interp1(xc2,yc2,xhp,'linear');
+                            c3h = interp1(xc3,yc3,xhp,'linear');
+                            c4h = interp1(xc4,yc4,xhp,'linear');
+                        else % extrapolation case
+                            c1h = interp1(xc1,yc1,xhp,'pchip','extrap');
+                            c2h = interp1(xc2,yc2,xhp,'pchip','extrap');
+                            c3h = interp1(xc3,yc3,xhp,'pchip','extrap');
+                            c4h = interp1(xc4,yc4,xhp,'pchip','extrap');
+                        end
+                        ccplot(:,j) = sqrt(c1h.^2+c2h.^2+c3h.^2+c4h.^2);
                     end
-                    ccplot(:,j) = sqrt(c1h.^2+c2h.^2+c3h.^2+c4h.^2);
                 end
             end
-            % plot depth correction
-            figure; ha=axes;
-            hold(ha,'on');
-            plot(f,ccplot);
-            [~,tmpi] = min(abs(bathy-mean(bathy,"all","omitnan")),[],"all","omitnan");
-            [loni,lati] = ind2sub(size(bathy),tmpi);
-            plot(f,squeeze(cc(loni,lati,:)),'k','LineWidth',2);
-            title('Depth Correction with Frequency');
-            xlabel('Frequency (Hz)');
-            legend(ha,[num2str(bathyplot');"Average"]);
-            bookfonts_TNR(8);
-            savefig([c_data_out,'depthresp'],gcf().Number,'pdf');
-            close(gcf);
-            if isnan(depth) % plot maps
-                for ianimfreq = 1:length(animfreq) 
-                    if ianimfreq == 1
-                        if ~isfolder([c_data_out,'depthrespmaps/'])
-                            mkdir([c_data_out,'depthrespmaps/']);
+            if ~bathyanimplotsdone
+                % plot depth correction
+                figure; ha=axes;
+                hold(ha,'on');
+                plot(f,ccplot);
+                ha.YScale = 'log';
+                ha.XScale = 'log';
+                [~,tmpi] = min(abs(bathy-mean(bathy,"all","omitnan")),[],"all","omitnan");
+                [loni,lati] = ind2sub(size(bathy),tmpi);
+                plot(f,squeeze(cc(loni,lati,:)),'k','LineWidth',2);
+                title('Depth Correction with Frequency');
+                xlabel('Frequency (Hz)');
+                legend(ha,[num2str(bathyplot');"Average"]);
+                bookfonts_TNR(8);
+                savefig([c_data_out,'depthresp'],gcf().Number,'pdf');
+                close(gcf);
+                if isnan(depth) % plot maps
+                    for ianimfreq = 1:length(animfreq) 
+                        if ianimfreq == 1
+                            if ~isfolder([c_data_out,'depthrespmaps/'])
+                                mkdir([c_data_out,'depthrespmaps/']);
+                            end
                         end
+                        [~,ifreq] = min(abs(f-animfreq(ianimfreq))); 
+                        figure; set(gcf,'Position',[1,1,1500,500]);
+                        subplot(1,2,1);%axes;
+                        ccdat = cc(:,:,j).*~isnan(D(:,:,1,1));
+                        imagesc(lon,lat,log10(ccdat)');
+                        hold on;
+                        plot(clon,clat,'w');
+                        xlim([min(blon),max(blon)]);
+                        ylim([min(blat),max(blat)]);
+                        title(['Depth Correction @',num2str(f(ifreq)),'Hz']);
+                        cb = colorbar; cb.Label.String = 'Log Coefficient';
+                        set(gca,'YDir','normal');
+                        bookfonts_TNR(14);
+                        subplot(1,2,2);%axes;
+                        imagesc(lon,lat,ccdat');
+                        hold on;
+                        plot(clon,clat,'w');
+                        xlim([min(blon),max(blon)]);
+                        ylim([min(blat),max(blat)]);
+                        title(['Depth Correction @',num2str(f(ifreq)),'Hz']);
+                        cb = colorbar; cb.Label.String = 'Linear Coefficient';
+                        set(gca,'YDir','normal');
+                        bookfonts_TNR(14);
+                        savefig([c_data_out,'depthrespmaps/',num2str(animfreq(ianimfreq)),'Hz'],gcf().Number,'pdf');
+                        close(gcf)
                     end
-                    [~,ifreq] = min(abs(f-animfreq(ianimfreq))); 
-                    figure; axes;
-                    imagesc(lon,lat,cc(:,:,j)');
-                    title(['Depth Correction @',num2str(f(ifreq)),'Hz']);
-                    colorbar;
-                    set(gca,'YDir','normal');
-                    savefig([c_data_out,'depthrespmaps/',num2str(animfreq(ianimfreq)),'Hz'],gcf().Number,'pdf');
-                    close gcf
                 end
             end
             % add depth correction
