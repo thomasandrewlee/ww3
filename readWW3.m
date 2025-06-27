@@ -24,7 +24,7 @@ user_str = '/Users/tl7869/';
 %c_data_in = [user_str,'Downloads/WW3_2021_23/test_ef/']; % ww3 net cdf directory (new version 20240212)
 c_data_in = ['/Volumes/WW3/P2L/']; % ww3 net cdf directory (new version 20240212)
 %startfile = ['CCI_WW3-GLOB-30M_200601_ef.nc']; % file to start with (going alphabetically) (empty to ignore)
-startfile = ['CCI_WW3-GLOB-30M _202112_p2l.nc'];
+startfile = ['CCI_WW3-GLOB-30M_202101_p2l.nc'];
 %startfile = [];
 c_data_out = [user_str,'Desktop/WW3_OUT_MED_P2L_1500/']; % mat directory
 % varofint = 'p2l'; % p2l or ef, if ef, no bathymetric correction is to be made, as everything is surface
@@ -61,7 +61,7 @@ unitoverride = true; % set this true to ignore the output units and assume its l
 dbout = true; % set true to output the data in decibels
 % plotting settings
 bathymap = true; % only works if using bathymetric correction
-plotstep = 1; % in units of dtime
+plotstep = 1; % in units of dtifilesme
 makeanim = true; 
 %animfreq = [0.1,0.2,0.3,0.5,1];
 animfreq = [0.1,0.2,0.3,0.5];
