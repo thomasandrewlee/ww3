@@ -94,20 +94,26 @@ for i = 1:length(files)
         end
 
         % add time
-        %TME = [TME; t]; % t is datenum
-        try
-           TME = [TME; t];
-        catch ME
-           if (strcmp(ME.identifier,'MATLAB:catenate:dimensionMismatch'))
-                disp(['Dimension mismatch occurred: First argument has dims [', ...
-                    num2str(size(A)),'] while second has dims [', ...
-                    num2str(size(B)),']']);
-                disp('Trying [ww3t t] instead of [ww3t; t]...');
-                TME = [TME t];
-                disp('Success!');
-           end
-           rethrow(ME)
-        end  
+        [rtmp,ctmp] = size(t);
+        if rtmp == 1
+            t = t';
+        elseif ctmp>1
+            error('You shouldn''t get here, ''t'' has weird dimensions');
+        end
+        TME = [TME; t]; % t is datenum
+        % try
+        %    TME = [TME; t];
+        % catch ME
+        %    if (strcmp(ME.identifier,'MATLAB:catenate:dimensionMismatch'))
+        %         disp(['Dimension mismatch occurred: First argument has dims [', ...
+        %             num2str(size(TME)),'] while second has dims [', ...
+        %             num2str(size(t)),']']);
+        %         disp('Trying [TME t] instead of [TME; t]...');
+        %         TME = [TME t];
+        %         disp('Success!');
+        %    end
+        %    rethrow(ME)
+        % end  
 
         % add data
         DAT = cat(4,DAT,D);
