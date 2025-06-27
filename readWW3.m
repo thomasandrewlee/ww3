@@ -24,7 +24,7 @@ user_str = '/Users/tl7869/';
 %c_data_in = [user_str,'Downloads/WW3_2021_23/test_ef/']; % ww3 net cdf directory (new version 20240212)
 c_data_in = ['/Volumes/WW3/P2L/']; % ww3 net cdf directory (new version 20240212)
 %startfile = ['CCI_WW3-GLOB-30M_200601_ef.nc']; % file to start with (going alphabetically) (empty to ignore)
-startfile = ['CCI_WW3-GLOB-30M_202112_p2l.nc'];
+startfile = ['CCI_WW3-GLOB-30M _202112_p2l.nc'];
 %startfile = [];
 c_data_out = [user_str,'Desktop/WW3_OUT_MED_P2L_1500/']; % mat directory
 % varofint = 'p2l'; % p2l or ef, if ef, no bathymetric correction is to be made, as everything is surface
@@ -35,7 +35,7 @@ depth = NaN; % only if corrbath
 observerdepth = 1500; % make NaN to use seafloor, otherwise set observation depth
 c_bathy = [user_str,'Research/GEBCO_Bathymetry/gebco_2024/GEBCO_2024.nc'];
     % this is a ncdf file from gebco
-bathydecfactor = 120; % GEBCO is originally 86400*43200 for globe
+bathydecfactor = 60; % GEBCO is originally 86400*43200 for globe
 % % for referencing only a certain area
 % minlat = NaN;
 minlat = 34.8; % in degrees, leave as NaN to use global (this for med)
@@ -61,10 +61,10 @@ unitoverride = true; % set this true to ignore the output units and assume its l
 dbout = true; % set true to output the data in decibels
 % plotting settings
 bathymap = true; % only works if using bathymetric correction
-plotstep = 7; % in units of dtime
-makeanim = false; 
+plotstep = 1; % in units of dtime
+makeanim = true; 
 %animfreq = [0.1,0.2,0.3,0.5,1];
-animfreq = [0.1,0.2,0.3];
+animfreq = [0.1,0.2,0.3,0.5];
 animcbouds = [-110,-10]; % empty to use default, otherwise use something
 
 %% check output
@@ -563,7 +563,7 @@ for i = 1:length(files)
                         [~,ifreq] = min(abs(f-animfreq(ianimfreq))); 
                         figure; set(gcf,'Position',[1,1,1500,500]);
                         subplot(1,2,1);%axes;
-                        ccdat = cc(:,:,j).*~isnan(D(:,:,1,1));
+                        ccdat = cc(:,:,ifreq).*~isnan(D(:,:,1,1));
                         imagesc(lon,lat,log10(ccdat)');
                         hold on;
                         plot(clon,clat,'w');
