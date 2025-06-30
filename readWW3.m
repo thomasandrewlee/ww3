@@ -26,13 +26,13 @@ c_data_in = ['/Volumes/WW3/P2L/']; % ww3 net cdf directory (new version 20240212
 %startfile = ['CCI_WW3-GLOB-30M_200601_ef.nc']; % file to start with (going alphabetically) (empty to ignore)
 startfile = ['CCI_WW3-GLOB-30M_202101_p2l.nc'];
 %startfile = [];
-c_data_out = [user_str,'Desktop/WW3_OUT_MED_P2L_1500/']; % mat directory
+c_data_out = [user_str,'Desktop/WW3_OUT_MED_P2L_SEAFLOOR/']; % mat directory
 % varofint = 'p2l'; % p2l or ef, if ef, no bathymetric correction is to be made, as everything is surface
 varofint = 'p2l';
 corrbath = true; % only for secondary correction (e.g., P2L)
 depth = NaN; % only if corrbath
 % depth = 1500; % in m; make NaN to use bathymetry
-observerdepth = 1500; % make NaN to use seafloor, otherwise set observation depth
+observerdepth = NaN; % make NaN to use seafloor, otherwise set observation depth
 c_bathy = [user_str,'Research/GEBCO_Bathymetry/gebco_2024/GEBCO_2024.nc'];
     % this is a ncdf file from gebco
 bathydecfactor = 60; % GEBCO is originally 86400*43200 for globe
@@ -441,14 +441,20 @@ for i = 1:length(files)
                     for iff = 1:length(f)
                         switch outputtype
                             case 'forcepsd'
-                                D(jj,ii,iff,:)=(2*pi).^2*(2.*D(jj,ii,iff,:).*surftmp); % units of N2 s (N2 Hz-1) 
-                                disp('Writing out units of N2 Hz-1 for force PSD');
+                                D(jj,ii,iff,:)=(2*pi).^2*(2.*D(jj,ii,iff,:).*surftmp); % units of N2 s (N2 Hz-1)
+                                if iff==1
+                                    disp('Writing out units of N2 Hz-1 for force PSD');
+                                end
                             case 'presspsd'
                                 D(jj,ii,iff,:)=(2*pi).^2*(2.*D(jj,ii,iff,:)./surftmp); % units of Pa2 s (Pa2 Hz-1) 
-                                disp('Writing out units of Pa2 Hz-1 for pressure PSD');
+                                if iff==1
+                                    disp('Writing out units of Pa2 Hz-1 for pressure PSD');
+                                end
                             case 'pressure'
                                 D(jj,ii,iff,:)=2*pi*sqrt(2*D(jj,ii,iff,:).*df(iff)./surftmp); % units of Pa
-                                disp('Writing out units of Pa for pressure');
+                                if iff==1
+                                    disp('Writing out units of Pa for pressure');
+                                end
                             otherwise
                                 error('''outputtype'' variable not recognized!')
                         end
@@ -587,6 +593,7 @@ for i = 1:length(files)
                         close(gcf)
                     end
                 end
+                bathyanimplotsdone = true;
             end
             % add depth correction
             D = D.*cc;
@@ -595,6 +602,7 @@ for i = 1:length(files)
         %% convert to db if needed
         if dbout
             D = 10*log10(D);
+            disp('Converting back to dB')
         end
      
       
