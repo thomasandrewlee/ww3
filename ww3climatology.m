@@ -13,11 +13,11 @@ clear all
 clc
 
 %% settings
-% usr_str = '/Users/tl7869/';
-usr_str = '/Users/thomaslee/';
+usr_str = '/Users/tl7869/';
+%usr_str = '/Users/thomaslee/';
 % data source
-%c_datain = [usr_str,'Desktop/WW3_OUT_MED_P2L/'];
-c_datain = [usr_str,'Downloads/WW3_OUT_MED_P2L_1500/'];
+c_datain = [usr_str,'Desktop/WW3_OUT_MED_P2L_1500/'];
+%c_datain = [usr_str,'Downloads/WW3_OUT_MED_P2L_1500/'];
 %data output
 c_dataout = [usr_str,'Desktop/WW3Seasons_1500/'];
 % map bounds (adjust these to stay in memory)
@@ -94,26 +94,7 @@ for i = 1:length(files)
         end
 
         % add time
-        [rtmp,ctmp] = size(t);
-        if rtmp == 1
-            t = t';
-        elseif ctmp>1
-            error('You shouldn''t get here, ''t'' has weird dimensions');
-        end
         TME = [TME; t]; % t is datenum
-        % try
-        %    TME = [TME; t];
-        % catch ME
-        %    if (strcmp(ME.identifier,'MATLAB:catenate:dimensionMismatch'))
-        %         disp(['Dimension mismatch occurred: First argument has dims [', ...
-        %             num2str(size(TME)),'] while second has dims [', ...
-        %             num2str(size(t)),']']);
-        %         disp('Trying [TME t] instead of [TME; t]...');
-        %         TME = [TME t];
-        %         disp('Success!');
-        %    end
-        %    rethrow(ME)
-        % end  
 
         % add data
         DAT = cat(4,DAT,D);
@@ -415,16 +396,14 @@ hf6 = figure;
 % power (spatially averaged)
 hf6.Position = [1 1 1000 500];
 ha = subplot(2,1,1);
-tidx = find(sum(~isnan(SPECTDAT),1)>0);
-imagesc(ha,TME(tidx),FRQ,SPECTDAT(:,tidx));
+imagesc(ha,TME,FRQ,SPECTDAT);
 ha.YDir = 'normal';
 colorbar();
 title('Power');
 bookfonts_TNR(10);
 ha = subplot(2,1,2);
 % standard deviation (spatial)
-tidx = find(sum(~isnan(SPECTSTD),1)>0);
-imagesc(ha,TME(tidx),FRQ,SPECTSTD(:,tidx));
+imagesc(ha,TME,FRQ,SPECTSTD);
 ha.YDir = 'normal';
 colorbar();
 title('Standard Deviation of Power');
