@@ -26,13 +26,13 @@ c_data_in = ['/Volumes/WW3/P2L/']; % ww3 net cdf directory (new version 20240212
 %startfile = ['CCI_WW3-GLOB-30M_200601_ef.nc']; % file to start with (going alphabetically) (empty to ignore)
 startfile = ['CCI_WW3-GLOB-30M_202101_p2l.nc'];
 %startfile = [];
-c_data_out = [user_str,'Desktop/WW3_OUT_MED_P2L_SEAFLOOR/']; % mat directory
-% varofint = 'p2l'; % p2l or ef, if ef, no bathymetric correction is to be made, as everything is surface
+c_data_out = [user_str,'Desktop/WW3_OUT_MED_P2L_1500/']; % mat directory
+% varofint = 'p2l'; % p2l or ef, if ef, no bathyme8tric correction is to be made, as everything is surface
 varofint = 'p2l';
 corrbath = true; % only for secondary correction (e.g., P2L)
 depth = NaN; % only if corrbath
 % depth = 1500; % in m; make NaN to use bathymetry
-observerdepth = NaN; % make NaN to use seafloor, otherwise set observation depth
+observerdepth = 1500; % make NaN to use seafloor, otherwise set observation depth
 c_bathy = [user_str,'Research/GEBCO_Bathymetry/gebco_2024/GEBCO_2024.nc'];
     % this is a ncdf file from gebco
 bathydecfactor = 60; % GEBCO is originally 86400*43200 for globe
@@ -51,8 +51,8 @@ stplon = NaN; % same for longitude
 % for time sampling
 stime = datenum(1988,1,1); % start time cutoff (set to NaN to ignore)
 etime = datenum(2026,1,1); % end time cutoff
-dtime = datenum(0,0,1); % time steps; make NaN to use default
-%dtime = NaN;
+%dtime = datenum(0,0,1); % time steps; make NaN to use default
+dtime = NaN;
 % energy and units handling (relevant only for p2l)
 flatearth = false; % need this for properly characterizing energy on earth, 
                     % not for small patch or non SPECFEM things or plotting
@@ -61,10 +61,11 @@ unitoverride = true; % set this true to ignore the output units and assume its l
 dbout = true; % set true to output the data in decibels
 % plotting settings
 bathymap = true; % only works if using bathymetric correction
-plotstep = 1; % in units of dtifilesme
-makeanim = true; 
+plotstep = 6; % in units of dtifilesme
+makeanim = false; 
 %animfreq = [0.1,0.2,0.3,0.5,1];
 animfreq = [0.1,0.2,0.3,0.5];
+animcboudns = [];
 animcbounds = [-110,-10]; % empty to use default, otherwise use something
 
 %% check output
