@@ -131,7 +131,14 @@ for i = 1:length(files)
         DAT = cat(4,DAT,Dint);
 
         % add time
-        TME = [TME; t]; % t is datenum
+        [tmprow,tmpcol] = size(t);
+        if tmprow == 1
+            TME = [TME; t']; % t is datenum
+        elseif tmpcol == 1
+            TME = [TME; t];
+        else
+            error('Dimensions of ''t'' not expected, something wrong!')
+        end
 
     end
 end
