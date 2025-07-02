@@ -11,6 +11,12 @@
 %
 % Thomas Lee
 % January 14, 2025
+%
+% Last modified: June 2025
+% Added support for observers in the water column (independent of crustal
+% properties and dependent on the amplitude of the resonant pressure waves
+% in the water column. Bathymetry map also added.
+% 
 
 %% setup
 close all
@@ -26,13 +32,13 @@ c_data_in = ['/Volumes/WW3/P2L/']; % ww3 net cdf directory (new version 20240212
 %startfile = ['CCI_WW3-GLOB-30M_200601_ef.nc']; % file to start with (going alphabetically) (empty to ignore)
 startfile = ['CCI_WW3-GLOB-30M_202101_p2l.nc'];
 %startfile = [];
-c_data_out = [user_str,'Desktop/WW3_OUT_MED_P2L_1500/']; % mat directory
+c_data_out = [user_str,'Desktop/WW3_OUT_MED_P2L_SEAFLOOR/']; % mat directory
 % varofint = 'p2l'; % p2l or ef, if ef, no bathyme8tric correction is to be made, as everything is surface
 varofint = 'p2l';
 corrbath = true; % only for secondary correction (e.g., P2L)
 depth = NaN; % only if corrbath
 % depth = 1500; % in m; make NaN to use bathymetry
-observerdepth = 1500; % make NaN to use seafloor, otherwise set observation depth
+observerdepth = NaN; % make NaN to use seafloor, otherwise set observation depth
 c_bathy = [user_str,'Research/GEBCO_Bathymetry/gebco_2024/GEBCO_2024.nc'];
     % this is a ncdf file from gebco
 bathydecfactor = 60; % GEBCO is originally 86400*43200 for globe
