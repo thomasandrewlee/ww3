@@ -200,7 +200,7 @@ yc4 = interp1(x4,y4,xc4,'linear');
 %% read bathymetry if we're doing that
 if corrbath
     if isnan(depth)
-        disp('Info for bathy file is:')
+        disp('Info for bathyr file is:')
         ncdisp(c_bathy)
         % get varnames and add to Ctmp struct
         Btmp = ncinfo(c_bathy);
@@ -226,6 +226,7 @@ if corrbath
             xlim([min(blon),max(blon)]);
             ylim([min(blat),max(blat)]);
             title('Bathymetry');
+            bookfonts_TNR(14);
             savefig([c_data_out,'bathymap'],gcf().Number,'pdf');
         end
         % decimate
@@ -556,8 +557,9 @@ for i = 1:length(files)
                 plot(f,squeeze(cc(loni,lati,:)),'k','LineWidth',2);
                 title('Depth Correction with Frequency');
                 xlabel('Frequency (Hz)');
-                legend(ha,[num2str(bathyplot');"Average"]);
-                bookfonts_TNR(8);
+                legend(ha,[num2str(bathyplot');"Average"],'Location','southoutside');
+                ha.Box = true;
+                bookfonts_TNR(12);
                 savefig([c_data_out,'depthresp'],gcf().Number,'pdf');
                 close(gcf);
                 if isnan(depth) % plot maps
