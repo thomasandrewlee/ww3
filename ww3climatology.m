@@ -16,10 +16,10 @@ clc
 usr_str = '/Users/tl7869/';
 %usr_str = '/Users/thomaslee/';
 % data source
-c_datain = [usr_str,'Desktop/WW3_OUT_MED_P2L_SEAFLOOR/'];
+c_datain = [usr_str,'Desktop/WW3_OUT_MED_P2L_1500/'];
 %c_datain = [usr_str,'Downloads/WW3_OUT_MED_P2L_1500/'];
 %data output
-c_dataout = [usr_str,'Desktop/WW3Seasons_SEAFLOOR/'];
+c_dataout = [usr_str,'Desktop/WW3Seasons_1500/'];
 % map bounds (adjust these to stay in memory)
 usedefaultbounds = true;
 latmin = 35;
@@ -462,6 +462,7 @@ for i = 1:length(plotfrq)
     plot(ha,wndctr,FDATDOY(i,:),'k');
     title(ha,['Seasonality @',num2str(FRQ(fidx)),'Hz']);
     xlabel('DOY');
+    bookfonts_TNR(12);
     
     % plot the timeseries bit
     set(0,'CurrentFigure',hf8);
