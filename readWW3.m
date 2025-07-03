@@ -546,12 +546,12 @@ for i = 1:length(files)
                         % do it for stepped bathy for plotting
                         hp = linspace(0,...
                             max(bathy,[],"all","omitnan"),10);
+                        bathyplot = hp; % THIS IS NOT USELESS. IT IS FOR PLOTTING!
                         ccplothr(:,j) = abs(omega.*cos(2.*omega.*(z-hp)./c)./cos(2.*omega.*hp./c));
                         % do it for pseudospect
                         hps = linspace(0,...
                             max(bathy,[],"all","omitnan"),200);
-                        ccplotps(:,j) = abs(omega.*cos(2.*omega.*(z-hp)./c)./cos(2.*omega.*hp./c));
-
+                        ccplotps(:,j) = abs(omega.*cos(2.*omega.*(z-hps)./c)./cos(2.*omega.*hps./c));
                     else
                         % apply depth correction from (Longuet-Higgins, 1950) (over
                         % freq) for the seafloor
@@ -621,9 +621,14 @@ for i = 1:length(files)
                 close(gcf);
                 % plot the pseudo spectrogram
                 figure; ha = axes;
-                imagesc(hps,fplot,ccplotps);
+                if ~isnan(observerdepth) % log scale if using observer
+                    imagesc(hps,fplot,log10(ccplotps));
+                    cb = colorbar(); cb.Label.String = 'Log Correction';
+                else
+                    imagesc(hps,fplot,ccplotps);
+                    cb = colorbar(); cb.Label.String = 'Correction';
+                end
                 ha.YDir = 'normal';
-                colorbar();
                 xlabel('Depth (m)'); ylabel('Frequency (Hz)');
                 title('Depth Correction with Depth and Frequency');
                 bookfonts_TNR(12);
