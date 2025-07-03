@@ -32,13 +32,13 @@ c_data_in = ['/Volumes/WW3/P2L/']; % ww3 net cdf directory (new version 20240212
 %startfile = ['CCI_WW3-GLOB-30M_200601_ef.nc']; % file to start with (going alphabetically) (empty to ignore)
 startfile = ['CCI_WW3-GLOB-30M_202101_p2l.nc'];
 %startfile = [];
-c_data_out = [user_str,'Desktop/WW3_OUT_MED_P2L_SEAFLOOR/']; % mat directory
+c_data_out = [user_str,'Desktop/WW3_OUT_MED_P2L_1500/']; % mat directory
 % varofint = 'p2l'; % p2l or ef, if ef, no bathyme8tric correction is to be made, as everything is surface
 varofint = 'p2l';
 corrbath = true; % only for secondary correction (e.g., P2L)
 depth = NaN; % only if corrbath
 % depth = 1500; % in m; make NaN to use bathymetry
-observerdepth = NaN; % make NaN to use seafloor, otherwise set observation depth
+observerdepth = 1500; % make NaN to use seafloor, otherwise set observation depth
 c_bathy = [user_str,'Research/GEBCO_Bathymetry/gebco_2024/GEBCO_2024.nc'];
     % this is a ncdf file from gebco
 bathydecfactor = 60; % GEBCO is originally 86400*43200 for globe
@@ -544,12 +544,14 @@ for i = 1:length(files)
                         % last part of the expression with phase and time
                         % dependence is dropped to leave only the constant
                         % do it for stepped bathy for plotting
-                        if ~bathyanimplotsdone
-                            bathyplot = linspace(0,...
-                                max(bathy,[],"all","omitnan"),10);
-                            hp = bathyplot;
-                            ccplothr(:,j) = abs(omega.*cos(2.*omega.*(z-hp)./c)./cos(2.*omega.*hp./c));
-                        end
+                        hp = linspace(0,...
+                            max(bathy,[],"all","omitnan"),10);
+                        ccplothr(:,j) = abs(omega.*cos(2.*omega.*(z-hp)./c)./cos(2.*omega.*hp./c));
+                        % do it for pseudospect
+                        hps = linspace(0,...
+                            max(bathy,[],"all","omitnan"),200);
+                        ccplotps(:,j) = abs(omega.*cos(2.*omega.*(z-hp)./c)./cos(2.*omega.*hp./c));
+
                     else
                         % apply depth correction from (Longuet-Higgins, 1950) (over
                         % freq) for the seafloor
@@ -568,23 +570,37 @@ for i = 1:length(files)
                         % root main squared coefficients
                         cchr(:,:,j)=sqrt(c1h.^2+c2h.^2+c3h.^2+c4h.^2); 
                         % do it for stepped bathy for plotting
-                        if ~bathyanimplotsdone
-                            bathyplot = linspace(0,...
-                                max(bathy,[],"all","omitnan"),10);
-                            xhp=omega.*bathyplot./betas;      % omega_s*h/beta
-                            if max(xhp)<=min([xc1(end) xc2(end) xc3(end) xc4(end)])
-                                c1h = interp1(xc1,yc1,xhp,'linear');
-                                c2h = interp1(xc2,yc2,xhp,'linear');
-                                c3h = interp1(xc3,yc3,xhp,'linear');
-                                c4h = interp1(xc4,yc4,xhp,'linear');
-                            else % extrapolation case
-                                c1h = interp1(xc1,yc1,xhp,'pchip','extrap');
-                                c2h = interp1(xc2,yc2,xhp,'pchip','extrap');
-                                c3h = interp1(xc3,yc3,xhp,'pchip','extrap');
-                                c4h = interp1(xc4,yc4,xhp,'pchip','extrap');
-                            end
-                            ccplothr(:,j) = sqrt(c1h.^2+c2h.^2+c3h.^2+c4h.^2);
+                        bathyplot = linspace(0,...
+                            max(bathy,[],"all","omitnan"),10);
+                        xhp=omega.*bathyplot./betas;      % omega_s*h/beta
+                        if max(xhp)<=min([xc1(end) xc2(end) xc3(end) xc4(end)])
+                            c1h = interp1(xc1,yc1,xhp,'linear');
+                            c2h = interp1(xc2,yc2,xhp,'linear');
+                            c3h = interp1(xc3,yc3,xhp,'linear');
+                            c4h = interp1(xc4,yc4,xhp,'linear');
+                        else % extrapolation case
+                            c1h = interp1(xc1,yc1,xhp,'pchip','extrap');
+                            c2h = interp1(xc2,yc2,xhp,'pchip','extrap');
+                            c3h = interp1(xc3,yc3,xhp,'pchip','extrap');
+                            c4h = interp1(xc4,yc4,xhp,'pchip','extrap');
                         end
+                        ccplothr(:,j) = sqrt(c1h.^2+c2h.^2+c3h.^2+c4h.^2);
+                        % do it for pseudospect
+                        hps = linspace(0,...
+                            max(bathy,[],"all","omitnan"),200);
+                        xhp=omega.*hps./betas;      % omega_s*h/beta
+                        if max(xhp)<=min([xc1(end) xc2(end) xc3(end) xc4(end)])
+                            c1h = interp1(xc1,yc1,xhp,'linear');
+                            c2h = interp1(xc2,yc2,xhp,'linear');
+                            c3h = interp1(xc3,yc3,xhp,'linear');
+                            c4h = interp1(xc4,yc4,xhp,'linear');
+                        else % extrapolation case
+                            c1h = interp1(xc1,yc1,xhp,'pchip','extrap');
+                            c2h = interp1(xc2,yc2,xhp,'pchip','extrap');
+                            c3h = interp1(xc3,yc3,xhp,'pchip','extrap');
+                            c4h = interp1(xc4,yc4,xhp,'pchip','extrap');
+                        end
+                        ccplotps(:,j) = sqrt(c1h.^2+c2h.^2+c3h.^2+c4h.^2);
                     end
                 end
                 % plot depth correction
@@ -602,6 +618,16 @@ for i = 1:length(files)
                 ha.Box = true;
                 bookfonts_TNR(12);
                 savefig([c_data_out,'depthresp'],gcf().Number,'pdf');
+                close(gcf);
+                % plot the pseudo spectrogram
+                figure; ha = axes;
+                imagesc(hps,fplot,ccplotps);
+                ha.YDir = 'normal';
+                colorbar();
+                xlabel('Depth (m)'); ylabel('Frequency (Hz)');
+                title('Depth Correction with Depth and Frequency');
+                bookfonts_TNR(12);
+                savefig([c_data_out,'depthresp_pseudospect'],gcf().Number,'pdf');
                 close(gcf);
                 if isnan(depth) % plot maps
                     for ianimfreq = 1:length(animfreq) 
