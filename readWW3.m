@@ -492,78 +492,113 @@ for i = 1:length(files)
                 % surf(Mlon,Mlat,bathy,'EdgeColor','none')
             end
             % get coefficients at the right frequency and ocean depth
-            for j = 1:length(f)
-                sig=2*pi*f(j);
-                omega = 2.*sig;                           % omega: seismic angular freq
-                % correct
-                if ~isnan(observerdepth)
-                    % apply correction from Longuet-Higgins (eq 176) based on
-                    % second order compression wave displacement at depth (but not seafloor)
-                    c = 1400; % acoustic speed of water (m/s)
-                    h = bathy;% depth of seafloor from bathy in m
-                    z = observerdepth; %m
-                    cc(:,:,j) = abs(omega.*cos(2.*omega.*(z-h)./c)./cos(2.*omega.*h./c)); % this modified from Eq176
-                    % sin and cos switched since pressure varies as a 90deg phase
-                    % shift from displacement, but this isn't necessary as the
-                    % last part of the expression with phase and time
-                    % dependence is dropped to leave only the constant
-                    % do it for stepped bathy for plotting
-                    if ~bathyanimplotsdone
-                        bathyplot = linspace(0,...
-                            max(bathy,[],"all","omitnan"),10);
-                        hp = bathyplot;
-                        ccplot(:,j) = abs(omega.*cos(2.*omega.*(z-hp)./c)./cos(2.*omega.*hp./c));
-                    end
-                else
-                    % apply depth correction from (Longuet-Higgins, 1950) (over
-                    % freq) for the seafloor
-                    xh=omega.*bathy./betas;      % omega_s*h/beta
-                    if max(xh)<=min([xc1(end) xc2(end) xc3(end) xc4(end)])
-                        c1h = interp1(xc1,yc1,xh,'linear');
-                        c2h = interp1(xc2,yc2,xh,'linear');
-                        c3h = interp1(xc3,yc3,xh,'linear');
-                        c4h = interp1(xc4,yc4,xh,'linear');
-                    else % extrapolation case
-                        c1h = interp1(xc1,yc1,xh,'pchip','extrap');
-                        c2h = interp1(xc2,yc2,xh,'pchip','extrap');
-                        c3h = interp1(xc3,yc3,xh,'pchip','extrap');
-                        c4h = interp1(xc4,yc4,xh,'pchip','extrap');
-                    end
-                    % root main squared coefficients
-                    cc(:,:,j)=sqrt(c1h.^2+c2h.^2+c3h.^2+c4h.^2); 
-                    % do it for stepped bathy for plotting
-                    if ~bathyanimplotsdone
-                        bathyplot = linspace(0,...
-                            max(bathy,[],"all","omitnan"),10);
-                        xhp=omega.*bathyplot./betas;      % omega_s*h/beta
-                        if max(xhp)<=min([xc1(end) xc2(end) xc3(end) xc4(end)])
-                            c1h = interp1(xc1,yc1,xhp,'linear');
-                            c2h = interp1(xc2,yc2,xhp,'linear');
-                            c3h = interp1(xc3,yc3,xhp,'linear');
-                            c4h = interp1(xc4,yc4,xhp,'linear');
+            if bathyanimplotsdone % do ww3 freq resolution one
+                for j = 1:length(f)
+                    sig=2*pi*f(j);
+                    omega = 2.*sig;                           % omega: seismic angular freq
+                    % correct
+                    if ~isnan(observerdepth)
+                        % apply correction from Longuet-Higgins (eq 176) based on
+                        % second order compression wave displacement at depth (but not seafloor)
+                        c = 1400; % acoustic speed of water (m/s)
+                        h = bathy;% depth of seafloor from bathy in m
+                        z = observerdepth; %m
+                        cc(:,:,j) = abs(omega.*cos(2.*omega.*(z-h)./c)./cos(2.*omega.*h./c)); % this modified from Eq176
+                        % sin and cos switched since pressure varies as a 90deg phase
+                        % shift from displacement, but this isn't necessary as the
+                        % last part of the expression with phase and time
+                        % dependence is dropped to leave only the constant                 
+                    else
+                        % apply depth correction from (Longuet-Higgins, 1950) (over
+                        % freq) for the seafloor
+                        xh=omega.*bathy./betas;      % omega_s*h/beta
+                        if max(xh)<=min([xc1(end) xc2(end) xc3(end) xc4(end)])
+                            c1h = interp1(xc1,yc1,xh,'linear');
+                            c2h = interp1(xc2,yc2,xh,'linear');
+                            c3h = interp1(xc3,yc3,xh,'linear');
+                            c4h = interp1(xc4,yc4,xh,'linear');
                         else % extrapolation case
-                            c1h = interp1(xc1,yc1,xhp,'pchip','extrap');
-                            c2h = interp1(xc2,yc2,xhp,'pchip','extrap');
-                            c3h = interp1(xc3,yc3,xhp,'pchip','extrap');
-                            c4h = interp1(xc4,yc4,xhp,'pchip','extrap');
+                            c1h = interp1(xc1,yc1,xh,'pchip','extrap');
+                            c2h = interp1(xc2,yc2,xh,'pchip','extrap');
+                            c3h = interp1(xc3,yc3,xh,'pchip','extrap');
+                            c4h = interp1(xc4,yc4,xh,'pchip','extrap');
                         end
-                        ccplot(:,j) = sqrt(c1h.^2+c2h.^2+c3h.^2+c4h.^2);
+                        % root main squared coefficients
+                        cc(:,:,j)=sqrt(c1h.^2+c2h.^2+c3h.^2+c4h.^2); 
                     end
                 end
-            end
-            if ~bathyanimplotsdone
+            if ~bathyanimplotsdone % do high-resolution frequency one
+                for j = 1:length(fplot)
+                    sig=2*pi*fplot(j);
+                    omega = 2.*sig;                           % omega: seismic angular freq
+                    % correct
+                    if ~isnan(observerdepth)
+                        % apply correction from Longuet-Higgins (eq 176) based on
+                        % second order compression wave displacement at depth (but not seafloor)
+                        c = 1400; % acoustic speed of water (m/s)
+                        h = bathy;% depth of seafloor from bathy in m
+                        z = observerdepth; %m
+                        cchr(:,:,j) = abs(omega.*cos(2.*omega.*(z-h)./c)./cos(2.*omega.*h./c)); % this modified from Eq176
+                        % sin and cos switched since pressure varies as a 90deg phase
+                        % shift from displacement, but this isn't necessary as the
+                        % last part of the expression with phase and time
+                        % dependence is dropped to leave only the constant
+                        % do it for stepped bathy for plotting
+                        if ~bathyanimplotsdone
+                            bathyplot = linspace(0,...
+                                max(bathy,[],"all","omitnan"),10);
+                            hp = bathyplot;
+                            ccplothr(:,j) = abs(omega.*cos(2.*omega.*(z-hp)./c)./cos(2.*omega.*hp./c));
+                        end
+                    else
+                        % apply depth correction from (Longuet-Higgins, 1950) (over
+                        % freq) for the seafloor
+                        xh=omega.*bathy./betas;      % omega_s*h/beta
+                        if max(xh)<=min([xc1(end) xc2(end) xc3(end) xc4(end)])
+                            c1h = interp1(xc1,yc1,xh,'linear');
+                            c2h = interp1(xc2,yc2,xh,'linear');
+                            c3h = interp1(xc3,yc3,xh,'linear');
+                            c4h = interp1(xc4,yc4,xh,'linear');
+                        else % extrapolation case
+                            c1h = interp1(xc1,yc1,xh,'pchip','extrap');
+                            c2h = interp1(xc2,yc2,xh,'pchip','extrap');
+                            c3h = interp1(xc3,yc3,xh,'pchip','extrap');
+                            c4h = interp1(xc4,yc4,xh,'pchip','extrap');
+                        end
+                        % root main squared coefficients
+                        cchr(:,:,j)=sqrt(c1h.^2+c2h.^2+c3h.^2+c4h.^2); 
+                        % do it for stepped bathy for plotting
+                        if ~bathyanimplotsdone
+                            bathyplot = linspace(0,...
+                                max(bathy,[],"all","omitnan"),10);
+                            xhp=omega.*bathyplot./betas;      % omega_s*h/beta
+                            if max(xhp)<=min([xc1(end) xc2(end) xc3(end) xc4(end)])
+                                c1h = interp1(xc1,yc1,xhp,'linear');
+                                c2h = interp1(xc2,yc2,xhp,'linear');
+                                c3h = interp1(xc3,yc3,xhp,'linear');
+                                c4h = interp1(xc4,yc4,xhp,'linear');
+                            else % extrapolation case
+                                c1h = interp1(xc1,yc1,xhp,'pchip','extrap');
+                                c2h = interp1(xc2,yc2,xhp,'pchip','extrap');
+                                c3h = interp1(xc3,yc3,xhp,'pchip','extrap');
+                                c4h = interp1(xc4,yc4,xhp,'pchip','extrap');
+                            end
+                            cchplothr(:,j) = sqrt(c1h.^2+c2h.^2+c3h.^2+c4h.^2);
+                        end
+                    end
+                end
                 % plot depth correction
                 figure; ha=axes;
                 hold(ha,'on');
-                plot(f,ccplot);
+                plot(fplot,ccplothr);
                 ha.YScale = 'log';
                 ha.XScale = 'log';
                 [~,tmpi] = min(abs(bathy-mean(bathy,"all","omitnan")),[],"all","omitnan");
                 [loni,lati] = ind2sub(size(bathy),tmpi);
-                plot(f,squeeze(cc(loni,lati,:)),'k','LineWidth',2);
+                plot(f,squeeze(cchr(loni,lati,:)),'k','LineWidth',2);
                 title('Depth Correction with Frequency');
                 xlabel('Frequency (Hz)');
-                legend(ha,[num2str(bathyplot');"Average"],'Location','southoutside');
+                legend(ha,[num2str(bathyplot');["Average (",num2str(mean(bathy(bathy>=0)),"all"),")"]],'Location','southoutside');
                 ha.Box = true;
                 bookfonts_TNR(12);
                 savefig([c_data_out,'depthresp'],gcf().Number,'pdf');
@@ -575,16 +610,16 @@ for i = 1:length(files)
                                 mkdir([c_data_out,'depthrespmaps/']);
                             end
                         end
-                        [~,ifreq] = min(abs(f-animfreq(ianimfreq))); 
+                        [~,ifreq] = min(abs(fplot-animfreq(ianimfreq))); 
                         figure; set(gcf,'Position',[1,1,1500,500]);
                         subplot(1,2,1);%axes;
-                        ccdat = cc(:,:,ifreq).*~isnan(D(:,:,1,1));
+                        ccdat = cchr(:,:,ifreq).*~isnan(D(:,:,1,1));
                         imagesc(lon,lat,log10(ccdat)');
                         hold on;
                         plot(clon,clat,'w');
                         xlim([min(blon),max(blon)]);
                         ylim([min(blat),max(blat)]);
-                        title(['Depth Correction @',num2str(f(ifreq)),'Hz']);
+                        title(['Depth Correction @',num2str(fplot(ifreq)),'Hz']);
                         cb = colorbar; cb.Label.String = 'Log Coefficient';
                         set(gca,'YDir','normal');
                         bookfonts_TNR(14);
@@ -594,7 +629,7 @@ for i = 1:length(files)
                         plot(clon,clat,'w');
                         xlim([min(blon),max(blon)]);
                         ylim([min(blat),max(blat)]);
-                        title(['Depth Correction @',num2str(f(ifreq)),'Hz']);
+                        title(['Depth Correction @',num2str(fplot(ifreq)),'Hz']);
                         cb = colorbar; cb.Label.String = 'Linear Coefficient';
                         set(gca,'YDir','normal');
                         bookfonts_TNR(14);
