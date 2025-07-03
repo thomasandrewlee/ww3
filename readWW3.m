@@ -32,13 +32,13 @@ c_data_in = ['/Volumes/WW3/P2L/']; % ww3 net cdf directory (new version 20240212
 %startfile = ['CCI_WW3-GLOB-30M_200601_ef.nc']; % file to start with (going alphabetically) (empty to ignore)
 startfile = ['CCI_WW3-GLOB-30M_202101_p2l.nc'];
 %startfile = [];
-c_data_out = [user_str,'Desktop/WW3_OUT_MED_P2L_1500/']; % mat directory
+c_data_out = [user_str,'Desktop/WW3_OUT_MED_P2L_SEAFLOOR/']; % mat directory
 % varofint = 'p2l'; % p2l or ef, if ef, no bathyme8tric correction is to be made, as everything is surface
 varofint = 'p2l';
 corrbath = true; % only for secondary correction (e.g., P2L)
 depth = NaN; % only if corrbath
 % depth = 1500; % in m; make NaN to use bathymetry
-observerdepth = 1500; % make NaN to use seafloor, otherwise set observation depth
+observerdepth = NaN; % make NaN to use seafloor, otherwise set observation depth
 c_bathy = [user_str,'Research/GEBCO_Bathymetry/gebco_2024/GEBCO_2024.nc'];
     % this is a ncdf file from gebco
 bathydecfactor = 60; % GEBCO is originally 86400*43200 for globe
@@ -527,6 +527,7 @@ for i = 1:length(files)
                 end
             end
             if ~bathyanimplotsdone % do high-resolution frequency one
+                fplot = linspace(min(f),max(f),500);
                 for j = 1:length(fplot)
                     sig=2*pi*fplot(j);
                     omega = 2.*sig;                           % omega: seismic angular freq
@@ -582,7 +583,7 @@ for i = 1:length(files)
                                 c3h = interp1(xc3,yc3,xhp,'pchip','extrap');
                                 c4h = interp1(xc4,yc4,xhp,'pchip','extrap');
                             end
-                            cchplothr(:,j) = sqrt(c1h.^2+c2h.^2+c3h.^2+c4h.^2);
+                            ccplothr(:,j) = sqrt(c1h.^2+c2h.^2+c3h.^2+c4h.^2);
                         end
                     end
                 end
@@ -594,10 +595,10 @@ for i = 1:length(files)
                 ha.XScale = 'log';
                 [~,tmpi] = min(abs(bathy-mean(bathy,"all","omitnan")),[],"all","omitnan");
                 [loni,lati] = ind2sub(size(bathy),tmpi);
-                plot(f,squeeze(cchr(loni,lati,:)),'k','LineWidth',2);
+                plot(fplot,squeeze(cchr(loni,lati,:)),'k','LineWidth',2);
                 title('Depth Correction with Frequency');
                 xlabel('Frequency (Hz)');
-                legend(ha,[num2str(bathyplot');["Average (",num2str(mean(bathy(bathy>=0)),"all"),")"]],'Location','southoutside');
+                legend(ha,[num2str(bathyplot');strcat("Average (",num2str(mean(bathy(bathy>=0))),")")],'Location','southoutside');
                 ha.Box = true;
                 bookfonts_TNR(12);
                 savefig([c_data_out,'depthresp'],gcf().Number,'pdf');
