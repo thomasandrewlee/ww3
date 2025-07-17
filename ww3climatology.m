@@ -16,18 +16,25 @@ clc
 usr_str = '/Users/tl7869/';
 %usr_str = '/Users/thomaslee/';
 % data source
-c_datain = [usr_str,'Desktop/WW3_OUT_MED_P2L_SEAFLOOR/'];
+c_datain = [usr_str,'Desktop/WW3_OUT_NATL_P2L_1500/'];
 %c_datain = [usr_str,'Downloads/WW3_OUT_MED_P2L_1500/'];
 %data output
-c_dataout = [usr_str,'Desktop/WW3Seasons_SEAFLOOR/'];
+c_dataout = [usr_str,'Desktop/WW3Seasons_SEAFLOOR_NATL/'];
 % map bounds (adjust these to stay in memory)
-usedefaultbounds = true;
-latmin = 35;
-latmax = 44;
-latstp = 0.5;
-lonmin = -2; 
-lonmax = 11; 
-lonstp = 0.5;
+usedefaultbounds = false;
+% latmin = 35; % med
+% latmax = 44;
+% latstp = 0.5;
+% lonmin = -2; 
+% lonmax = 11; 
+% lonstp = 0.5;
+latmin = 10; % North Atl
+latmax = 76;
+latstp = 2;
+lonmin = -84; 
+lonmax = 30; 
+lonstp = 2;
+tstep = 3; % in indices
 % time steps and bounds for doy
 twindowlen = 61; % length (in days) (must be odd!)
 twindowstp = 1; % step length (in days)
@@ -112,18 +119,50 @@ for i = 1:length(files)
             FRQ = f;
         end
 
-        % setup temporary D
-        Dint = nan(length(LON),length(LAT),length(f),length(t));
+        % interpolate times if need be
+        tidx = 1:tstep:length(t);
 
+        % setup temporary D
+        Dint = nan(length(LON),length(LAT),length(f),length(tidx));
+
+        % OLD AND SLOW WAY
         % interpolate onto DAT size
-        for j = 1:length(t)
+        % [mlon,mlat] = meshgrid(lon,lat);
+        % latall = reshape(mlat,[length(lat)*length(lon),1]);
+        % lonall = reshape(mlon,[length(lat)*length(lon),1]);
+        % tic;
+        % for j = tidx
+        %     disp([datestr(t(j)),'      ',num2str(toc),'s elaspsed']);
+        %     for k = 1:length(f)
+        %         Dall = reshape(squeeze(D(:,:,k,j)),[length(lat)*length(lon),1]);
+        %         intobj = scatteredInterpolant(double(lonall),double(latall),double(Dall));
+        %         Dint(:,:,k,j) = intobj(MLON,MLAT);
+        %     end
+        % end
+
+        % pre-compute indices
+        [mlon,mlat] = meshgrid(lon,lat);
+        latall = reshape(mlat,[length(lat)*length(lon),1]);
+        lonall = reshape(mlon,[length(lat)*length(lon),1]);
+        tic;
+        pidx = cell(length(LON),length(LAT));
+        for m = 1:length(LON)
+            for n = 1:length(LAT)
+                lonidx = find((lonall<=LON(m)+lonstp/2)&((lonall>=LON(m)-lonstp/2)));
+                latidx = find((latall<=LAT(n)+latstp/2)&((latall>=LAT(n)-latstp/2)));
+                pidx{m,n} = intersect(lonidx,latidx);  % indexing future Dall
+            end
+        end
+        % Loop over
+        for j = tidx
+            disp([datestr(t(j)),'      ',num2str(toc),'s elaspsed']);
             for k = 1:length(f)
-                [mlon,mlat] = meshgrid(lon,lat);
-                latall = reshape(mlat,[length(lat)*length(lon),1]);
-                lonall = reshape(mlon,[length(lat)*length(lon),1]);
                 Dall = reshape(squeeze(D(:,:,k,j)),[length(lat)*length(lon),1]);
-                intobj = scatteredInterpolant(double(lonall),double(latall),double(Dall));
-                Dint(:,:,k,j) = intobj(MLON,MLAT);
+                for m = 1:length(LON)
+                    for n = 1:length(LAT)
+                        Dint(m,n,k,j) = median(Dall(pidx{m,n}),"omitnan");
+                    end
+                end
             end
         end
 
