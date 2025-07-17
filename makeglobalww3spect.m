@@ -15,9 +15,9 @@ clear all
 clc
 
 %% settings
-user_str = '/Users/thomaslee/';
-c_output = [user_str,'Downloads/WW3_GLOB_SPECT/GLOB/']; % output for .mat spectra 
-c_input = [user_str,'Downloads/WW3_OUT_NEW_EF/']; %readww3.m output dir with mat
+user_str = '/Users/tl7869/';
+c_output = [user_str,'Downloads/WW3_NATL_SPECT/P2L/']; % output for .mat spectra 
+c_input = [user_str,'Desktop/WW3_OUT_NATL_P2L_1500/']; %readww3.m output dir with mat
 latstep = 180; % in degrees, otherwise NaN for default value from input
 twindow = 0; % 0 for all into one, NaN for default, otherwise a datenum
 %twindow = datenum(1,0,0); % 0 for all into one, NaN for default, otherwise a datenum
