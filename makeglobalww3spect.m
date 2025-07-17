@@ -8,6 +8,9 @@
 %
 % thomas lee
 % february 21, 2025
+%
+% last updated: july 17, 2025
+% added lon collapse automatically if not done previously
 
 %% setup
 close all
@@ -18,7 +21,7 @@ clc
 user_str = '/Users/tl7869/';
 c_output = [user_str,'Downloads/WW3_NATL_SPECT/P2L/']; % output for .mat spectra 
 c_input = [user_str,'Desktop/WW3_OUT_NATL_P2L_1500/']; %readww3.m output dir with mat
-latstep = 180; % in degrees, otherwise NaN for default value from input
+latstep = 0; % in degrees, otherwise NaN for default value from input
 twindow = 0; % 0 for all into one, NaN for default, otherwise a datenum
 %twindow = datenum(1,0,0); % 0 for all into one, NaN for default, otherwise a datenum
 makeplots = true; % make psd pdf heatmap for each spectra
@@ -58,6 +61,15 @@ for i = 1:length(files)
     if ~flatearth
         surftmp = ((pi/180)^2)*cos(pi/180*(lat));
         D = 10*log10((10.^(D/10)).*surftmp');
+    end
+    if size(D,1)>1
+        warning("Collapsing the longitude field!")
+        lat = 0;
+        if ~isnan(usepercentile) % use percentile
+            D = 10*log10(percentile(10.^(D/10),usepercentile,2\1));
+        else % use average
+            D = 10*log10(mean(10.^(D/10),1,"omitnan"));
+        end
     end
     if ~isnan(latstep)
         if latstep==0 % collapse the lat field
@@ -102,7 +114,15 @@ for i = 1:length(files)
     end
     
     % stitch on tme dimension
-    t0 = [t0 t];
+    [tmprow,tmpcol] = size(t);
+    if tmprow == 1
+        t0 = [t0; t']; % t is datenum
+    elseif tmpcol == 1
+        t0 = [t0; t];
+    else
+        error('Dimensions of ''t'' not expected, something wrong!')
+    end
+    %t0 = [t0 t];
     D0 = cat(4,D0,D);
 end
 % clear and swap
@@ -146,7 +166,7 @@ if ~isnan(twindow)
                     std(tmpD,[],2,"omitnan"),...
                     'Color',[0.6350 0.0780 0.1840],'LineWidth',1.5);
                 bookfonts_TNR;
-                fstr = [c_output,'plots/t1_l',num2str(i),'.eps'];
+                fstr = [c_output,'plots/t1_l',num2str(i),'.pdf'];
                 exportgraphics(gcf,fstr,'ContentType','vector','BackgroundColor','none');
                 %savefig([c_output,'plots/t1_l',num2str(i)],hf.Number,'pdf');
                 close(hf);
@@ -186,7 +206,7 @@ if ~isnan(twindow)
                         std(tmpD,[],2,"omitnan"),...
                         'Color',[0.6350 0.0780 0.1840],'LineWidth',1.5);
                     bookfonts_TNR;
-                    fstr = [c_output,'plots/t',num2str(j-1),'_l',num2str(i),'.eps'];
+                    fstr = [c_output,'plots/t',num2str(j-1),'_l',num2str(i),'.pdf'];
                     exportgraphics(gcf,fstr,'ContentType','vector','BackgroundColor','none');
                     %savefig([c_output,'plots/t1_l',num2str(i)],hf.Number,'pdf');
                     close(hf);
@@ -248,7 +268,7 @@ if length(lat)>1
     title('Latitudinal Variation of WW3 Spectra');
     cb = colorbar(); cb.Label.String = 'Wave Height Power (dB)';
     bookfonts_TNR;
-    exportgraphics(hf,[c_output,'plots/latfreqmap.eps'],'ContentType','vector','BackgroundColor','none');
+    exportgraphics(hf,[c_output,'plots/latfreqmap.pdf'],'ContentType','vector','BackgroundColor','none');
     
     hf = figure; ha = axes(hf);
     subplot(2,1,1);
@@ -261,7 +281,7 @@ if length(lat)>1
     xlabel('Period (s)'); ylabel('Power (dB)');
     title('Period Variation');
     bookfonts_TNR;
-    exportgraphics(hf,[c_output,'plots/latfreqlines.eps'],'ContentType','vector','BackgroundColor','none');
+    exportgraphics(hf,[c_output,'plots/latfreqlines.pdf'],'ContentType','vector','BackgroundColor','none');
 
     % plot the lat dependent stuff on a linear scale
     hf = figure;
@@ -272,7 +292,7 @@ if length(lat)>1
     title('Latitudinal Variation of WW3 Spectra');
     cb = colorbar(); cb.Label.String = 'Wave Height Power';
     bookfonts_TNR;
-    exportgraphics(hf,[c_output,'plots/latfreqmaplin.eps'],'ContentType','vector','BackgroundColor','none');
+    exportgraphics(hf,[c_output,'plots/latfreqmaplin.pdf'],'ContentType','vector','BackgroundColor','none');
     
     hf = figure; ha = axes(hf);
     subplot(2,1,1);
@@ -285,7 +305,7 @@ if length(lat)>1
     xlabel('Period (s)'); ylabel('Power');
     title('Period Variation');
     bookfonts_TNR;
-    exportgraphics(hf,[c_output,'plots/latfreqlineslin.eps'],'ContentType','vector','BackgroundColor','none');
+    exportgraphics(hf,[c_output,'plots/latfreqlineslin.pdf'],'ContentType','vector','BackgroundColor','none');
 
     % plot the lat dependent stuff with summing instead of averaging
     hf = figure; ha = axes(hf);
@@ -299,7 +319,7 @@ if length(lat)>1
     xlabel('Period (s)'); ylabel('Power');
     title('Period Variation');
     bookfonts_TNR;
-    exportgraphics(hf,[c_output,'plots/latfreqlineslinsum.eps'],'ContentType','vector','BackgroundColor','none');
+    exportgraphics(hf,[c_output,'plots/latfreqlineslinsum.pdf'],'ContentType','vector','BackgroundColor','none');
 end
 
 %% save data
