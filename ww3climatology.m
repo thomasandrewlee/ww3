@@ -19,7 +19,7 @@ usr_str = '/Users/tl7869/';
 c_datain = [usr_str,'Desktop/WW3_OUT_NATL_P2L_1500/'];
 %c_datain = [usr_str,'Downloads/WW3_OUT_MED_P2L_1500/'];
 %data output
-c_dataout = [usr_str,'Desktop/WW3Seasons_SEAFLOOR_NATL/'];
+c_dataout = [usr_str,'Desktop/WW3Seasons_1500_NATL/'];
 % map bounds (adjust these to stay in memory)
 usedefaultbounds = false;
 % latmin = 35; % med
@@ -30,11 +30,11 @@ usedefaultbounds = false;
 % lonstp = 0.5;
 latmin = 10; % North Atl
 latmax = 76;
-latstp = 2;
+latstp = 1.5;
 lonmin = -84; 
 lonmax = 30; 
-lonstp = 2;
-tstep = 3; % in indices
+lonstp = 1.5;
+tstep = 1; % in indices
 % time steps and bounds for doy
 twindowlen = 61; % length (in days) (must be odd!)
 twindowstp = 1; % step length (in days)
@@ -141,7 +141,7 @@ for i = 1:length(files)
         % end
 
         % pre-compute indices
-        [mlon,mlat] = meshgrid(lon,lat);
+        [mlat,mlon] = meshgrid(lat,lon);
         latall = reshape(mlat,[length(lat)*length(lon),1]);
         lonall = reshape(mlon,[length(lat)*length(lon),1]);
         tic;
@@ -157,10 +157,14 @@ for i = 1:length(files)
         for j = tidx
             disp([datestr(t(j)),'      ',num2str(toc),'s elaspsed']);
             for k = 1:length(f)
-                Dall = reshape(squeeze(D(:,:,k,j)),[length(lat)*length(lon),1]);
+                Dall = 10.^(reshape(squeeze(D(:,:,k,j)),[length(lat)*length(lon),1])/10);
                 for m = 1:length(LON)
                     for n = 1:length(LAT)
-                        Dint(m,n,k,j) = median(Dall(pidx{m,n}),"omitnan");
+                        if usemedian
+                            Dint(m,n,k,j) = 10*log10(median(Dall(pidx{m,n}),"omitnan"));
+                        else
+                            Dint(m,n,k,j) = 10*log10(mean(Dall(pidx{m,n}),"omitnan"));
+                        end
                     end
                 end
             end
@@ -221,9 +225,9 @@ for i = 1:length(wndctr)
 
     % write to DOYDAT
     if usemedian
-        DOYDAT(:,:,:,i) = median(doydattmp,4,"omitnan");
+        DOYDAT(:,:,:,i) = 10*log10(median(10.^(doydattmp/10),4,"omitnan"));
     else
-        DOYDAT(:,:,:,i) = mean(doydattmp,4,"omitnan");
+        DOYDAT(:,:,:,i) = 10*log10(mean(10.^(doydattmp/10),4,"omitnan"));
     end
     DOYSTD(:,:,:,i) = std(doydattmp,0,4,"omitnan");
 end
@@ -401,9 +405,9 @@ SPECTDOYSTD = nan(length(FRQ),length(wndctr));
 for i = 1:length(FRQ)
     for j = 1:length(wndctr)
         if usemedian
-            SPECTDOYDAT(i,j) = median(DOYDAT(:,:,i,j),"all","omitnan");
+            SPECTDOYDAT(i,j) = 10*log10(median(10.^(DOYDAT(:,:,i,j)/10),"all","omitnan"));
         else
-            SPECTDOYDAT(i,j) = mean(DOYDAT(:,:,i,j),"all","omitnan");
+            SPECTDOYDAT(i,j) = 10*log10(mean(10.^(DOYDAT(:,:,i,j)/10),"all","omitnan"));
         end
         SPECTDOYSTD(i,j) = median(DOYSTD(:,:,i,j),"all","omitnan");
     end
@@ -436,9 +440,9 @@ SPECTSTD = nan(length(FRQ),length(TME));
 for i = 1:length(FRQ)
     for j = 1:length(TME)
         if usemedian
-            SPECTDAT(i,j) = median(DAT(:,:,i,j),"all","omitnan");
+            SPECTDAT(i,j) = 10*log10(median(10.^(DAT(:,:,i,j)/10),"all","omitnan"));
         else
-            SPECTDAT(i,j) = mean(DAT(:,:,i,j),"all","omitnan");
+            SPECTDAT(i,j) = 10*log10(mean(10.^(DAT(:,:,i,j)/10),"all","omitnan"));
         end
         SPECTSTD(i,j) = std(DAT(:,:,i,j),0,"all","omitnan");
     end
