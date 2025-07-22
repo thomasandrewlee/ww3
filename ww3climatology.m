@@ -16,24 +16,25 @@ clc
 usr_str = '/Users/tl7869/';
 %usr_str = '/Users/thomaslee/';
 % data source
-c_datain = [usr_str,'Desktop/WW3_OUT_NATL_P2L_1500/'];
-%c_datain = [usr_str,'Downloads/WW3_OUT_MED_P2L_1500/'];
+%c_datain = [usr_str,'Desktop/WW3_OUT_NATL_P2L_1500/'];
+c_datain = [usr_str,'Desktop/WW3_OUT_MED_P2L_1500/'];
 %data output
-c_dataout = [usr_str,'Desktop/WW3Seasons_1500_NATL/'];
+% c_dataout = [usr_str,'Desktop/WW3Seasons_NATL_1500/'];
+c_dataout = [usr_str,'Desktop/WW3Seasons_1500/'];
 % map bounds (adjust these to stay in memory)
 usedefaultbounds = false;
-% latmin = 35; % med
-% latmax = 44;
-% latstp = 0.5;
-% lonmin = -2; 
-% lonmax = 11; 
-% lonstp = 0.5;
-latmin = 10; % North Atl
-latmax = 76;
-latstp = 1.5;
-lonmin = -84; 
-lonmax = 30; 
-lonstp = 1.5;
+latmin = 35; % med
+latmax = 44;
+latstp = 0.5;
+lonmin = -2; 
+lonmax = 11; 
+lonstp = 0.5;
+% latmin = 10; % North Atl
+% latmax = 76;
+% latstp = 2;
+% lonmin = -84; 
+% lonmax = 30; 
+% lonstp = 2;
 tstep = 1; % in indices
 % time steps and bounds for doy
 twindowlen = 61; % length (in days) (must be odd!)
@@ -65,7 +66,7 @@ if ~usedefaultbounds
     LAT = latmin:latstp:latmax; 
     LON = lonmin:lonstp:lonmax;
     % meshgrid version
-    [MLON,MLAT] = meshgrid(LAT,LON);
+    % [MLON,MLAT] = meshgrid(LAT,LON);
 end
 
 % intialize data vector

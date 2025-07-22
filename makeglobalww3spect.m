@@ -158,10 +158,9 @@ end
 %% data read
 % initialize lat and lon vectors
 LAT = latmin:latstp:latmax; 
-LON = ones(size(LAT)); % this is basically now just a placeholder
-% meshgrid version
-[MLON,MLAT] = meshgrid(LAT,LON);
-
+% LON = ones(size(LAT)); % this is basically now just a placeholder
+% % meshgrid version
+% [MLON,MLAT] = meshgrid(LAT,LON);
 % intialize data vector
 DAT = [];
 
@@ -211,13 +210,11 @@ for i = 1:length(files)
         disp([datestr(t(j)),'      ',num2str(toc),'s elaspsed']);
         for k = 1:length(f)
             Dall = 10.^(reshape(squeeze(D(:,:,k,j)),[length(lat)*length(lon),1])/10);
-            for m = 1:length(LON)
-                for n = 1:length(LAT)
-                    if ~isnan(usepercentile)
-                        Dint(1,n,k,j) = 10*log10(prctile(Dall(pidx{1,n}),usepercentile,"omitnan"));
-                    else
-                        Dint(1,n,k,j) = 10*log10(mean(Dall(pidx{1,n}),"omitnan"));
-                    end
+            for n = 1:length(LAT)
+                if ~isnan(usepercentile)
+                    Dint(1,n,k,j) = 10*log10(prctile(Dall(pidx{1,n}),usepercentile,"omitnan"));
+                else
+                    Dint(1,n,k,j) = 10*log10(mean(Dall(pidx{1,n}),"omitnan"));
                 end
             end
         end
@@ -241,8 +238,8 @@ end
 D = DAT;
 lat = LAT;
 t = TME;
-f = f0;
-clear DAT LAT TME
+f = FRQ;
+clear DAT LAT TME FRQ
 
 
 %% divide into time bins
@@ -264,7 +261,7 @@ if ~isnan(twindow)
             end
             % make plot for that spectra
             if makeplots
-                tmpD = squeeze(D(:,i,:,:)); % now of dims Nfreq x Ntime
+                tmpD = squeeze(D(1,i,:,:)); % now of dims Nfreq x Ntime
                 tmpf = ones(size(tmpD)).*f;
                 hf = figure; ha = axes(hf);
                 histogram2(ha,1./tmpf,tmpD,'DisplayStyle','tile',...
