@@ -23,16 +23,16 @@ close all
 clear all
 
 %% settings
-user_str = '/Users/tl7869/';
+user_str = '/Users/thomaslee/';
 % c_data_in = [user_str,'Downloads/WW3_2021_23/',... 
 %     'GLOBAL05_2021_T700_REF102040/']; % ww3 net cdf directory
 % c_data_in = [user_str,'Downloads/WW3_2021_23/new/']; % ww3 net cdf directory (new version 20240212)
 %c_data_in = [user_str,'Downloads/WW3_2021_23/test_ef/']; % ww3 net cdf directory (new version 20240212)
 c_data_in = ['/Volumes/WW3/P2L/']; % ww3 net cdf directory (new version 20240212)
 %startfile = ['CCI_WW3-GLOB-30M_200601_ef.nc']; % file to start with (going alphabetically) (empty to ignore)
-startfile = ['CCI_WW3-GLOB-30M_202101_p2l.nc'];
+startfile = [];
 %startfile = [];
-c_data_out = [user_str,'Desktop/WW3_OUT_NATL_P2L_1500/']; % mat directory
+c_data_out = [user_str,'Desktop/WW3_OUT_NATL_2021_2025_P2L_1500/']; % mat directory
 % varofint = 'p2l'; % p2l or ef, if ef, no bathymetric correction is to be made, as everything is surface
 varofint = 'p2l';
 corrbath = true; % only for secondary correction (e.g., P2L)
@@ -55,7 +55,7 @@ maxlon = 30.518646;
 stplat = NaN; % bin step size in deg for latitude, make NaN to leave default
 stplon = NaN; % same for longitude
 % for time sampling
-stime = datenum(1988,1,1); % start time cutoff (set to NaN to ignore)
+stime = datenum(2021,1,1); % start time cutoff (set to NaN to ignore)
 etime = datenum(2026,1,1); % end time cutoff
 %dtime = datenum(0,0,1); % time steps; make NaN to use default
 dtime = NaN;
@@ -714,7 +714,7 @@ for i = 1:length(files)
     
         %% save
         if sum(isnan([minlat,minlon,maxlat,maxlon]))==0 % filtered case
-            fnametmp = [c_data_out,varofint,num2str(minlat),'_',num2str(minlon),...
+            fnametmp = [c_data_out,varofint,'_',num2str(minlat),'_',num2str(minlon),...
                 'NE_',num2str(maxlat),'_',num2str(maxlon),...
                 datestr(t(1),'yyyymmdd'),'_',...
                 datestr(t(end),'yyyymmdd'),'.mat'];
