@@ -13,28 +13,28 @@ clear all
 clc
 
 %% settings
-usr_str = '/Users/tl7869/';
-%usr_str = '/Users/thomaslee/';
+%usr_str = '/Users/tl7869/';
+usr_str = '/Users/thomaslee/';
 % data source
-%c_datain = [usr_str,'Desktop/WW3_OUT_NATL_P2L_1500/'];
-c_datain = [usr_str,'Desktop/WW3_OUT_MED_P2L_1500/'];
+c_datain = [usr_str,'Desktop/WW3_OUT_NATL_2021_2025_P2L_1500/'];
+%c_datain = [usr_str,'Desktop/WW3_OUT_MED_2021_2025_P2L_1500/'];
 %data output
-% c_dataout = [usr_str,'Desktop/WW3Seasons_NATL_1500/'];
-c_dataout = [usr_str,'Desktop/WW3Seasons_1500/'];
+c_dataout = [usr_str,'Desktop/WW3Seasons_NATL_1500/'];
+%c_dataout = [usr_str,'Desktop/WW3Seasons_MED_1500/'];
 % map bounds (adjust these to stay in memory)
 usedefaultbounds = false;
-latmin = 35; % med
-latmax = 44;
-latstp = 0.5;
-lonmin = -2; 
-lonmax = 11; 
-lonstp = 0.5;
-% latmin = 10; % North Atl
-% latmax = 76;
-% latstp = 2;
-% lonmin = -84; 
-% lonmax = 30; 
-% lonstp = 2;
+% latmin = 35; % med
+% latmax = 44;
+% latstp = 0.5;
+% lonmin = -2; 
+% lonmax = 11; 
+% lonstp = 0.5;
+latmin = 10; % North Atl
+latmax = 76;
+latstp = 2;
+lonmin = -84; 
+lonmax = 30; 
+lonstp = 2;
 tstep = 1; % in indices
 % time steps and bounds for doy
 twindowlen = 61; % length (in days) (must be odd!)
