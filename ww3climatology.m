@@ -16,11 +16,11 @@ clc
 %usr_str = '/Users/tl7869/';
 usr_str = '/Users/thomaslee/';
 % data source
-c_datain = [usr_str,'Desktop/WW3_OUT_NATL_2021_2025_P2L_1500/'];
-%c_datain = [usr_str,'Desktop/WW3_OUT_MED_2021_2025_P2L_1500/'];
+%c_datain = [usr_str,'Desktop/WW3_OUT_NATL_2021_2025_P2L_1500/'];
+c_datain = [usr_str,'Desktop/WW3_OUT_MED_2021_2025_P2L_1500/'];
 %data output
-c_dataout = [usr_str,'Desktop/WW3Seasons_NATL_1500/'];
-%c_dataout = [usr_str,'Desktop/WW3Seasons_MED_1500/'];
+%c_dataout = [usr_str,'Desktop/WW3Seasons_NATL_1500/'];
+c_dataout = [usr_str,'Desktop/WW3Seasons_MED_1500/'];
 % map bounds (adjust these to stay in memory)
 usedefaultbounds = false;
 % latmin = 35; % med
