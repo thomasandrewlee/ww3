@@ -17,10 +17,10 @@ clc
 usr_str = '/Users/thomaslee/';
 % data source
 %c_datain = [usr_str,'Desktop/WW3_OUT_NATL_2021_2025_P2L_1500/'];
-c_datain = [usr_str,'Desktop/WW3_OUT_MED_2021_2025_P2L_1500/'];
+c_datain = [usr_str,'Desktop/WW3_OUT_MED_202101_202603_P2L_1500_sq/'];
 %data output
 %c_dataout = [usr_str,'Desktop/WW3Seasons_NATL_1500/'];
-c_dataout = [usr_str,'Desktop/WW3Seasons_MED_1500/'];
+c_dataout = [usr_str,'Desktop/WW3Seasons_MED_1500_sq/'];
 % map bounds (adjust these to stay in memory)
 usedefaultbounds = false;
 % latmin = 35; % med
@@ -40,7 +40,7 @@ tstep = 1; % in indices
 twindowlen = 61; % length (in days) (must be odd!)
 twindowstp = 1; % step length (in days)
 % for aggregating data
-usemedian = false; % if false, use mean
+usemedian = true; % if false, use mean
 % plotting options
 fixcbounds = true;
 c_coastmap = [usr_str,'Research/10m_coastline/coast.mat']; % coastline data location

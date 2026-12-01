@@ -16,6 +16,10 @@
 % Added support for observers in the water column (independent of crustal
 % properties and dependent on the amplitude of the resonant pressure waves
 % in the water column. Bathymetry map also added.
+%
+% Last modified: August 2026
+% changed correction (cc) to be squared based on option (for example when
+% using power)
 % 
 
 %% setup
@@ -30,9 +34,10 @@ user_str = '/Users/thomaslee/';
 %c_data_in = [user_str,'Downloads/WW3_2021_23/test_ef/']; % ww3 net cdf directory (new version 20240212)
 c_data_in = ['/Volumes/WW3/P2L/']; % ww3 net cdf directory (new version 20240212)
 %startfile = ['CCI_WW3-GLOB-30M_200601_ef.nc']; % file to start with (going alphabetically) (empty to ignore)
+%startfile = ['CCI_WW3-GLOB-30M_202101_p2l.nc'];
 startfile = ['CCI_WW3-GLOB-30M_202101_p2l.nc'];
 %startfile = [];
-c_data_out = [user_str,'Desktop/WW3_OUT_MED_2021_2025_P2L_1500/']; % mat directory
+c_data_out = [user_str,'Desktop/WW3_OUT_MED_202101_202603_P2L_1500_sq/']; % mat directory
 % varofint = 'p2l'; % p2l or ef, if ef, no bathymetric correction is to be made, as everything is surface
 varofint = 'p2l';
 corrbath = true; % only for secondary correction (e.g., P2L)
@@ -65,6 +70,7 @@ flatearth = false; % need this for properly characterizing energy on earth,
 outputtype = 'presspsd'; % 'forcepsd' 'presspsd' or 'press'; this is ignored for ef data
 unitoverride = true; % set this true to ignore the output units and assume its log10(Pa2 m2 s + 1e-12)
 dbout = true; % set true to output the data in decibels
+squarecc = true;
 % plotting settings
 bathymap = true; % only works if using bathymetric correction
 plotstep = 6; % in units of dtifilesme
@@ -225,6 +231,7 @@ if corrbath
         if bathymap
             figure; ha = axes;
             imagesc(blon,blat,bathy0');
+            demcmap(bathy0(:));
             ha.YDir = 'normal';
             colorbar();
             hold(ha,'on');
@@ -545,8 +552,9 @@ for i = 1:length(files)
                             % last part of the expression with phase and time
                             % dependence is dropped to leave only the constant
                             % do it for stepped bathy for plotting
-                            hp = linspace(0,...
-                                max(bathy,[],"all","omitnan"),10);
+                            % hp = linspace(0,...
+                            %     max(bathy,[],"all","omitnan"),10);
+                            hp = [1000, 2000, 3000, 4000];
                             bathyplot = hp; % THIS IS NOT USELESS. IT IS FOR PLOTTING!
                             ccplothr(:,j) = abs(omega.*cos(2.*omega.*(z-hp)./c)./cos(2.*omega.*hp./c));
                             % do it for pseudospect
@@ -607,15 +615,15 @@ for i = 1:length(files)
                     % plot depth correction
                     figure; ha=axes;
                     hold(ha,'on');
-                    plot(fplot,ccplothr);
+                    plot(fplot,ccplothr,'LineWidth',2);
                     ha.YScale = 'log';
                     ha.XScale = 'log';
-                    [~,tmpi] = min(abs(bathy-mean(bathy,"all","omitnan")),[],"all","omitnan");
+                    [~,tmpi] = min(abs(bathy-mean(bathy(bathy>0),"all","omitnan")),[],"all","omitnan");
                     [loni,lati] = ind2sub(size(bathy),tmpi);
-                    plot(fplot,squeeze(cchr(loni,lati,:)),'k','LineWidth',2);
+                    plot(fplot,squeeze(cchr(loni,lati,:)),'k','LineWidth',3);
                     title('Depth Correction with Frequency');
                     xlabel('Frequency (Hz)');
-                    legend(ha,[num2str(bathyplot');strcat("Average (",num2str(mean(bathy(bathy>=0))),")")],'Location','southoutside');
+                    legend(ha,[num2str(bathyplot');strcat("Average (",num2str(mean(bathy(bathy>=0))),")")],'Location','northwest');
                     ha.Box = true;
                     bookfonts_TNR(12);
                     savefig([c_data_out,'depthresp'],gcf().Number,'pdf');
@@ -671,6 +679,8 @@ for i = 1:length(files)
                     end
                     bathyanimplotsdone = true;
                 end
+                % qsquare correction (for example if using power)
+                cc = cc.^2;
                 % add depth correction
                 D = D.*cc;
             end
