@@ -37,7 +37,7 @@ c_data_in = ['/Volumes/WW3/P2L/']; % ww3 net cdf directory (new version 20240212
 %startfile = ['CCI_WW3-GLOB-30M_202101_p2l.nc'];
 startfile = ['CCI_WW3-GLOB-30M_202101_p2l.nc'];
 %startfile = [];
-c_data_out = [user_str,'Desktop/WW3_OUT_MED_202101_202603_P2L_1500_sq/']; % mat directory
+c_data_out = [user_str,'Desktop/WW3_OUT_MED_202101_202603_P2L_1500_sq_final/']; % mat directory
 % varofint = 'p2l'; % p2l or ef, if ef, no bathymetric correction is to be made, as everything is surface
 varofint = 'p2l';
 corrbath = true; % only for secondary correction (e.g., P2L)
@@ -76,7 +76,7 @@ bathymap = true; % only works if using bathymetric correction
 plotstep = 6; % in units of dtifilesme
 makeanim = false; 
 %animfreq = [0.1,0.2,0.3,0.5,1];
-animfreq = [0.1,0.2,0.3,0.5];
+animfreq = [1/10,1/5,1/3,1/2];
 animcboudns = [];
 animcbounds = [-110,-10]; % empty to use default, otherwise use something
 
@@ -638,9 +638,10 @@ for i = 1:length(files)
                         cb = colorbar(); cb.Label.String = 'Correction';
                     end
                     ha.YDir = 'normal';
-                    xlabel('Depth (m)'); ylabel('Frequency (Hz)');
-                    title('Depth Correction with Depth and Frequency');
-                    bookfonts_TNR(12);
+                    ha.YTickLabels = num2str(round(1 ./ha.YTick)');
+                    xlabel('Depth (m)'); ylabel('Period (s)');
+                    title('Correction with Bathymetric Depth for a Sensing Depth of 1500m');
+                    bookfonts_TNR(16);
                     savefig([c_data_out,'depthresp_pseudospect'],gcf().Number,'pdf');
                     close(gcf);
                     if isnan(depth) % plot maps
@@ -659,20 +660,20 @@ for i = 1:length(files)
                             plot(clon,clat,'w');
                             xlim([min(blon),max(blon)]);
                             ylim([min(blat),max(blat)]);
-                            title(['Depth Correction @',num2str(fplot(ifreq)),'Hz']);
+                            title(['Depth Correction @',num2str(round(1 ./fplot(ifreq))),'s']);
                             cb = colorbar; cb.Label.String = 'Log Coefficient';
                             set(gca,'YDir','normal');
-                            bookfonts_TNR(14);
+                            bookfonts_TNR(18);
                             subplot(1,2,2);%axes;
                             imagesc(lon,lat,ccdat');
                             hold on;
                             plot(clon,clat,'w');
                             xlim([min(blon),max(blon)]);
                             ylim([min(blat),max(blat)]);
-                            title(['Depth Correction @',num2str(fplot(ifreq)),'Hz']);
+                            title(['Depth Correction @',num2str(round(1 ./fplot(ifreq))),'s']);
                             cb = colorbar; cb.Label.String = 'Linear Coefficient';
                             set(gca,'YDir','normal');
-                            bookfonts_TNR(14);
+                            bookfonts_TNR(18);
                             savefig([c_data_out,'depthrespmaps/',num2str(animfreq(ianimfreq)),'Hz'],gcf().Number,'pdf');
                             close(gcf)
                         end

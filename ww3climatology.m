@@ -454,16 +454,20 @@ hf6 = figure;
 % power (spatially averaged)
 hf6.Position = [1 1 1000 500];
 ha = subplot(2,1,1);
-imagesc(ha,TME,FRQ,SPECTDAT);
-ha.YDir = 'normal';
-colorbar();
+imagesc(ha,TME,1 ./FRQ,SPECTDAT);
+ha.YDir = 'reverse';
+ha.YLabel.String = 'Period (s)';
+cb = colorbar();
+cb.Label.String = 'dB';
 title('Power');
 bookfonts_TNR(10);
 ha = subplot(2,1,2);
 % standard deviation (spatial)
-imagesc(ha,TME,FRQ,SPECTSTD);
-ha.YDir = 'normal';
-colorbar();
+imagesc(ha,TME,1 ./FRQ,SPECTSTD);
+ha.YDir = 'reverse';
+ha.YLabel.String = 'Period (s)';
+cb = colorbar();
+cb.Label.String = 'dB';
 title('Standard Deviation of Power');
 bookfonts_TNR(10);
 savefig([c_dataout,'spectrograms_timeseries'],hf6.Number,'pdf');
