@@ -23,18 +23,18 @@ c_datain = [usr_str,'Desktop/WW3_OUT_MED_202101_202603_P2L_1500_sq/'];
 c_dataout = [usr_str,'Desktop/WW3Seasons_MED_1500_sq/'];
 % map bounds (adjust these to stay in memory)
 usedefaultbounds = false;
-% latmin = 35; % med
-% latmax = 44;
-% latstp = 0.5;
-% lonmin = -2; 
-% lonmax = 11; 
-% lonstp = 0.5;
-latmin = 10; % North Atl
-latmax = 76;
-latstp = 2;
-lonmin = -84; 
-lonmax = 30; 
-lonstp = 2;
+latmin = 35; % med
+latmax = 44;
+latstp = 0.5;
+lonmin = -2; 
+lonmax = 11; 
+lonstp = 0.5;
+% latmin = 10; % North Atl
+% latmax = 76;
+% latstp = 2;
+% lonmin = -84; 
+% lonmax = 30; 
+% lonstp = 2;
 tstep = 1; % in indices
 % time steps and bounds for doy
 twindowlen = 61; % length (in days) (must be odd!)
@@ -60,131 +60,136 @@ if ~isfolder(c_dataout)
     mkdir(c_dataout);
 end
 
-%% data read
-% initialize lat and lon vectors
-if ~usedefaultbounds
-    LAT = latmin:latstp:latmax; 
-    LON = lonmin:lonstp:lonmax;
-    % meshgrid version
-    % [MLON,MLAT] = meshgrid(LAT,LON);
-end
-
-% intialize data vector
-DAT = [];
-
-% intialize time vector
-TME = [];
-
-% get directory contents
-files = dir(c_datain);
-
-% filter down to those longer than 4 characters
-midx = find(cellfun(@length,{files.name})>=4);
-files = files(midx);
-
-% filter down to mat files
-midx = find(cellfun(@(c) strcmpi(c(end-3:end),'.mat'),{files.name}));
-files = files(midx);
-
-% loop over files
-for i = 1:length(files)
-    % read file
-    disp([files(i).folder,'/',files(i).name]);
-    whos("-file",[files(i).folder,'/',files(i).name])
-    load([files(i).folder,'/',files(i).name]); % should load lat lon D t f
-    % interpolate if not using bounds
-    if usedefaultbounds 
-        % if the first time, make lat and lon from variables
-        if i==1
-            LAT = lat;
-            LON = lon;
-            FRQ = f;
-        end
-
-        % add time
-        [tmprow,tmpcol] = size(t);
-        if tmprow == 1
-            TME = [TME; t']; % t is datenum
-        elseif tmpcol == 1
-            TME = [TME; t];
-        else
-            error('Dimensions of ''t'' not expected, something wrong!')
-        end
-
-        % add data
-        DAT = cat(4,DAT,D);
-
-    else % do interpolation on lat and lons (this is very slow!)
-        % if the first time, get f
-        if i==1
-            FRQ = f;
-        end
-
-        % interpolate times if need be
-        tidx = 1:tstep:length(t);
-
-        % setup temporary D
-        Dint = nan(length(LON),length(LAT),length(f),length(tidx));
-
-        % OLD AND SLOW WAY
-        % interpolate onto DAT size
-        % [mlon,mlat] = meshgrid(lon,lat);
-        % latall = reshape(mlat,[length(lat)*length(lon),1]);
-        % lonall = reshape(mlon,[length(lat)*length(lon),1]);
-        % tic;
-        % for j = tidx
-        %     disp([datestr(t(j)),'      ',num2str(toc),'s elaspsed']);
-        %     for k = 1:length(f)
-        %         Dall = reshape(squeeze(D(:,:,k,j)),[length(lat)*length(lon),1]);
-        %         intobj = scatteredInterpolant(double(lonall),double(latall),double(Dall));
-        %         Dint(:,:,k,j) = intobj(MLON,MLAT);
-        %     end
-        % end
-
-        % pre-compute indices
-        [mlat,mlon] = meshgrid(lat,lon);
-        latall = reshape(mlat,[length(lat)*length(lon),1]);
-        lonall = reshape(mlon,[length(lat)*length(lon),1]);
-        tic;
-        pidx = cell(length(LON),length(LAT));
-        for m = 1:length(LON)
-            for n = 1:length(LAT)
-                lonidx = find((lonall<=LON(m)+lonstp/2)&((lonall>=LON(m)-lonstp/2)));
-                latidx = find((latall<=LAT(n)+latstp/2)&((latall>=LAT(n)-latstp/2)));
-                pidx{m,n} = intersect(lonidx,latidx);  % indexing future Dall
+if isfile([c_dataout,'savefile.mat'])
+    load([c_dataout,'savefile.mat']);
+else
+    %% data read
+    % initialize lat and lon vectors
+    if ~usedefaultbounds
+        LAT = latmin:latstp:latmax; 
+        LON = lonmin:lonstp:lonmax;
+        % meshgrid version
+        % [MLON,MLAT] = meshgrid(LAT,LON);
+    end
+    
+    % intialize data vector
+    DAT = [];
+    
+    % intialize time vector
+    TME = [];
+    
+    % get directory contents
+    files = dir(c_datain);
+    
+    % filter down to those longer than 4 characters
+    midx = find(cellfun(@length,{files.name})>=4);
+    files = files(midx);
+    
+    % filter down to mat files
+    midx = find(cellfun(@(c) strcmpi(c(end-3:end),'.mat'),{files.name}));
+    files = files(midx);
+    
+    % loop over files
+    for i = 1:length(files)
+        % read file
+        disp([files(i).folder,'/',files(i).name]);
+        whos("-file",[files(i).folder,'/',files(i).name])
+        load([files(i).folder,'/',files(i).name]); % should load lat lon D t f
+        % interpolate if not using bounds
+        if usedefaultbounds 
+            % if the first time, make lat and lon from variables
+            if i==1
+                LAT = lat;
+                LON = lon;
+                FRQ = f;
             end
-        end
-        % Loop over
-        for j = tidx
-            disp([datestr(t(j)),'      ',num2str(toc),'s elaspsed']);
-            for k = 1:length(f)
-                Dall = 10.^(reshape(squeeze(D(:,:,k,j)),[length(lat)*length(lon),1])/10);
-                for m = 1:length(LON)
-                    for n = 1:length(LAT)
-                        if usemedian
-                            Dint(m,n,k,j) = 10*log10(median(Dall(pidx{m,n}),"omitnan"));
-                        else
-                            Dint(m,n,k,j) = 10*log10(mean(Dall(pidx{m,n}),"omitnan"));
+    
+            % add time
+            [tmprow,tmpcol] = size(t);
+            if tmprow == 1
+                TME = [TME; t']; % t is datenum
+            elseif tmpcol == 1
+                TME = [TME; t];
+            else
+                error('Dimensions of ''t'' not expected, something wrong!')
+            end
+    
+            % add data
+            DAT = cat(4,DAT,D);
+    
+        else % do interpolation on lat and lons (this is very slow!)
+            % if the first time, get f
+            if i==1
+                FRQ = f;
+            end
+    
+            % interpolate times if need be
+            tidx = 1:tstep:length(t);
+    
+            % setup temporary D
+            Dint = nan(length(LON),length(LAT),length(f),length(tidx));
+    
+            % OLD AND SLOW WAY
+            % interpolate onto DAT size
+            % [mlon,mlat] = meshgrid(lon,lat);
+            % latall = reshape(mlat,[length(lat)*length(lon),1]);
+            % lonall = reshape(mlon,[length(lat)*length(lon),1]);
+            % tic;
+            % for j = tidx
+            %     disp([datestr(t(j)),'      ',num2str(toc),'s elaspsed']);
+            %     for k = 1:length(f)
+            %         Dall = reshape(squeeze(D(:,:,k,j)),[length(lat)*length(lon),1]);
+            %         intobj = scatteredInterpolant(double(lonall),double(latall),double(Dall));
+            %         Dint(:,:,k,j) = intobj(MLON,MLAT);
+            %     end
+            % end
+    
+            % pre-compute indices
+            [mlat,mlon] = meshgrid(lat,lon);
+            latall = reshape(mlat,[length(lat)*length(lon),1]);
+            lonall = reshape(mlon,[length(lat)*length(lon),1]);
+            tic;
+            pidx = cell(length(LON),length(LAT));
+            for m = 1:length(LON)
+                for n = 1:length(LAT)
+                    lonidx = find((lonall<=LON(m)+lonstp/2)&((lonall>=LON(m)-lonstp/2)));
+                    latidx = find((latall<=LAT(n)+latstp/2)&((latall>=LAT(n)-latstp/2)));
+                    pidx{m,n} = intersect(lonidx,latidx);  % indexing future Dall
+                end
+            end
+            % Loop over
+            for j = tidx
+                disp([datestr(t(j)),'      ',num2str(toc),'s elaspsed']);
+                for k = 1:length(f)
+                    Dall = 10.^(reshape(squeeze(D(:,:,k,j)),[length(lat)*length(lon),1])/10);
+                    for m = 1:length(LON)
+                        for n = 1:length(LAT)
+                            if usemedian
+                                Dint(m,n,k,j) = 10*log10(median(Dall(pidx{m,n}),"omitnan"));
+                            else
+                                Dint(m,n,k,j) = 10*log10(mean(Dall(pidx{m,n}),"omitnan"));
+                            end
                         end
                     end
                 end
             end
+    
+            % add DAT
+            DAT = cat(4,DAT,Dint);
+    
+            % add time
+            [tmprow,tmpcol] = size(t);
+            if tmprow == 1
+                TME = [TME; t']; % t is datenum
+            elseif tmpcol == 1
+                TME = [TME; t];
+            else
+                error('Dimensions of ''t'' not expected, something wrong!')
+            end
+    
         end
-
-        % add DAT
-        DAT = cat(4,DAT,Dint);
-
-        % add time
-        [tmprow,tmpcol] = size(t);
-        if tmprow == 1
-            TME = [TME; t']; % t is datenum
-        elseif tmpcol == 1
-            TME = [TME; t];
-        else
-            error('Dimensions of ''t'' not expected, something wrong!')
-        end
-
     end
+    save([c_dataout,'savefile.mat'],'DAT','TME','LAT','LON','FRQ','-v7.3')
 end
 
 %% reprocess time by doy
@@ -460,7 +465,7 @@ ha.YLabel.String = 'Period (s)';
 cb = colorbar();
 cb.Label.String = 'dB';
 title('Power');
-bookfonts_TNR(10);
+bookfonts_TNR(14);
 ha = subplot(2,1,2);
 % standard deviation (spatial)
 imagesc(ha,TME,1 ./FRQ,SPECTSTD);
@@ -469,7 +474,7 @@ ha.YLabel.String = 'Period (s)';
 cb = colorbar();
 cb.Label.String = 'dB';
 title('Standard Deviation of Power');
-bookfonts_TNR(10);
+bookfonts_TNR(14);
 savefig([c_dataout,'spectrograms_timeseries'],hf6.Number,'pdf');
 
 %% make time series and seasonal plots of data at frequencies

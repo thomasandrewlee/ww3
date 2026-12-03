@@ -37,7 +37,7 @@ c_data_in = ['/Volumes/WW3/P2L/']; % ww3 net cdf directory (new version 20240212
 %startfile = ['CCI_WW3-GLOB-30M_202101_p2l.nc'];
 startfile = ['CCI_WW3-GLOB-30M_202101_p2l.nc'];
 %startfile = [];
-c_data_out = [user_str,'Desktop/WW3_OUT_MED_202101_202603_P2L_1500_sq_final/']; % mat directory
+c_data_out = [user_str,'Desktop/WW3_OUT_MED_202101_202603_P2L_1500_sq_tempupdate/']; % mat directory
 % varofint = 'p2l'; % p2l or ef, if ef, no bathymetric correction is to be made, as everything is surface
 varofint = 'p2l';
 corrbath = true; % only for secondary correction (e.g., P2L)
@@ -615,30 +615,30 @@ for i = 1:length(files)
                     % plot depth correction
                     figure; ha=axes;
                     hold(ha,'on');
-                    plot(fplot,ccplothr,'LineWidth',2);
+                    plot(1 ./fplot,ccplothr,'LineWidth',2);
                     ha.YScale = 'log';
                     ha.XScale = 'log';
                     [~,tmpi] = min(abs(bathy-mean(bathy(bathy>0),"all","omitnan")),[],"all","omitnan");
                     [loni,lati] = ind2sub(size(bathy),tmpi);
-                    plot(fplot,squeeze(cchr(loni,lati,:)),'k','LineWidth',3);
-                    title('Depth Correction with Frequency');
-                    xlabel('Frequency (Hz)');
+                    plot(1 ./fplot,squeeze(cchr(loni,lati,:)),'k','LineWidth',3);
+                    title('Depth Correction with Period');
+                    xlabel('Period (s)');
                     legend(ha,[num2str(bathyplot');strcat("Average (",num2str(mean(bathy(bathy>=0))),")")],'Location','northwest');
                     ha.Box = true;
-                    bookfonts_TNR(12);
+                    bookfonts_TNR(16);
                     savefig([c_data_out,'depthresp'],gcf().Number,'pdf');
                     close(gcf);
                     % plot the pseudo spectrogram
                     figure; ha = axes;
                     if ~isnan(observerdepth) % log scale if using observer
-                        imagesc(hps,fplot,log10(ccplotps));
+                        imagesc(hps,1 ./fplot,log10(ccplotps));
                         cb = colorbar(); cb.Label.String = 'Log Correction';
                     else
-                        imagesc(hps,fplot,ccplotps);
+                        imagesc(hps,1 ./fplot,ccplotps);
                         cb = colorbar(); cb.Label.String = 'Correction';
                     end
                     ha.YDir = 'normal';
-                    ha.YTickLabels = num2str(round(1 ./ha.YTick)');
+                    %ha.YTickLabels = num2str(round(1 ./ha.YTick)');
                     xlabel('Depth (m)'); ylabel('Period (s)');
                     title('Correction with Bathymetric Depth for a Sensing Depth of 1500m');
                     bookfonts_TNR(16);
